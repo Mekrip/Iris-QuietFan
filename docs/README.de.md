@@ -16,7 +16,7 @@ Eine unabhängige Open-Source-App für Android TV / Google TV, die die flüsterl
 
 - [Warum diese App entstanden ist](#warum-diese-app-entstanden-ist)
 - [Kompatibilität](#kompatibilität)
-- [Quick-Start (für Einsteiger – ganz ohne Vorwissen)](#quick-start-für-einsteiger--ganz-ohne-vorwissen)
+- [Quick-Start (für Einsteiger – ganz ohne Vorwissen)](#quick-start-für-einsteiger-ganz-ohne-vorwissen)
 - [Thermische Sicherheitskurve](#thermische-sicherheitskurve)
 - [Technischer Hintergrund (für Erfahrene & Entwickler)](#technischer-hintergrund-für-erfahrene--entwickler)
 - [Selbst bauen (Build from Source)](#selbst-bauen-build-from-source)
