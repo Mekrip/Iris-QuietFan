@@ -1,0 +1,26 @@
+# Build outputs
+build/
+out/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Signing keys & secrets (NEVER commit!)
+*.keystore
+*.jks
+*.p12
+*.pk8
+*.pem
+key.properties
+
+# IDE & OS files
+.idea/
+.vscode/
+.gradle/
+local.properties
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
