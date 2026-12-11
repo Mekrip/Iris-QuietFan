@@ -12,6 +12,18 @@ Eine unabhängige Open-Source-App für Android TV / Google TV, die die flüsterl
 
 ---
 
+## Inhaltsverzeichnis
+
+- [Warum diese App entstanden ist](#warum-diese-app-entstanden-ist)
+- [Kompatibilität](#kompatibilität)
+- [Quick-Start (für Einsteiger – ganz ohne Vorwissen)](#quick-start-für-einsteiger--ganz-ohne-vorwissen)
+- [Thermische Sicherheitskurve](#thermische-sicherheitskurve)
+- [Technischer Hintergrund (für Erfahrene & Entwickler)](#technischer-hintergrund-für-erfahrene--entwickler)
+- [Selbst bauen (Build from Source)](#selbst-bauen-build-from-source)
+- [Lizenz](#lizenz)
+
+---
+
 ## Warum diese App entstanden ist
 
 Mit dem Firmware-Update `V1.1.51.4` wurde beim JMGO Iris Ultra die Mindest-Lüfterdrehzahl im Regelbetrieb von `20 % / 25 %` auf `30 % / 35 %` angehoben. Dadurch sind die Lüfter selbst dann deutlich hörbar, wenn die Laser-Dioden entspannt bei `~36-39 °C` laufen (rund 10 °C unterhalb der eigenen PID-Zieltemperatur von `48 °C`).

@@ -12,6 +12,18 @@ Une application open-source indépendante pour Android TV / Google TV qui rétab
 
 ---
 
+## Table des matières
+
+- [Pourquoi cette application existe](#pourquoi-cette-application-existe)
+- [Compatibilité](#compatibilité)
+- [Démarrage rapide (pour tous les utilisateurs)](#démarrage-rapide-pour-tous-les-utilisateurs)
+- [Courbe de sécurité thermique](#courbe-de-sécurité-thermique)
+- [Détails techniques (utilisateurs avancés & développeurs)](#détails-techniques-utilisateurs-avancés--développeurs)
+- [Compiler depuis les sources](#compiler-depuis-les-sources)
+- [Licence](#licence)
+
+---
+
 ## Pourquoi cette application existe
 
 Avec la mise à jour `V1.1.51.4`, la vitesse minimale des ventilateurs du JMGO Iris Ultra a été relevée de `20 % / 25 %` à `30 % / 35 %`, rendant les ventilateurs nettement audibles même lorsque les diodes laser restent fraîches (`~36-39 °C`, soit environ 10 °C sous la température cible PID de `48 °C`).

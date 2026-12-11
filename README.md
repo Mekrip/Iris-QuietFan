@@ -12,6 +12,18 @@ An independent, open-source Android TV / Google TV utility that restores whisper
 
 ---
 
+## Table of Contents
+
+- [Why This App Exists](#why-this-app-exists)
+- [Compatibility](#compatibility)
+- [Quick Start (For Everyday Users)](#quick-start-for-everyday-users)
+- [Thermal Safety Curve](#thermal-safety-curve)
+- [Technical Deep Dive (For Experienced Users & Developers)](#technical-deep-dive-for-experienced-users--developers)
+- [Building from Source](#building-from-source)
+- [License](#license)
+
+---
+
 ## Why This App Exists
 
 With firmware update `V1.1.51.4`, the minimum idle fan speed on the JMGO Iris Ultra was increased from `20% / 25%` to `30% / 35%`, leaving the cooling fans audibly spinning even when the laser diodes are running cool (`~36-39 °C`, roughly 10 °C below the `48 °C` PID target).
