@@ -70,7 +70,9 @@ if [ ! -f "$KEYSTORE" ]; then
     -dname "CN=IrisQuietFan, O=Mekrip" >/dev/null 2>&1
 fi
 
-OUT_APK="$BUILD/IrisQuietFan.apk"
+VERSION_NAME="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' "$ROOT/AndroidManifest.xml" | head -n 1)"
+VERSION_NAME="${VERSION_NAME:-1.0.0}"
+OUT_APK="$BUILD/IrisQuietFan-v${VERSION_NAME}.apk"
 "$BUILD_TOOLS/apksigner" sign \
   --ks "$KEYSTORE" --ks-key-alias "$KEYALIAS" \
   --ks-pass "pass:$STOREPASS" --key-pass "pass:$KEYPASS" \

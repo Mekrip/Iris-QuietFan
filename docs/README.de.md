@@ -132,14 +132,14 @@ Das Projekt benötigt **kein Gradle** und keine externen Abhängigkeiten - es ba
 ```powershell
 .\build.ps1
 ```
-Ausgabe: `.\build\IrisQuietFan.apk`
+Ausgabe: `.\build\IrisQuietFan-v<version>.apk`
 
 ### Linux / macOS
 ```bash
 chmod +x build.sh
 ./build.sh
 ```
-Ausgabe: `./build/IrisQuietFan.apk`
+Ausgabe: `./build/IrisQuietFan-v<version>.apk`
 
 ### Optional: Eigener Release-Keystore
 Standardmäßig erzeugen die Build-Skripte einen anonymen lokalen `debug.keystore` (in `.gitignore` ausgeschlossen). Für einen eigenen Signaturschlüssel setze einfach vor dem Build folgende Umgebungsvariablen:

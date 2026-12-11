@@ -137,7 +137,11 @@ if (-not (Test-Path $Keystore)) {
     if ($LASTEXITCODE -ne 0) { throw "keytool failed" }
 }
 
-$OutApk = Join-Path $Build "IrisQuietFan.apk"
+$ManifestContent = Get-Content (Join-Path $Root "AndroidManifest.xml") -Raw
+$VerMatch = [regex]::Match($ManifestContent, 'android:versionName="([^"]+)"')
+$VersionName = if ($VerMatch.Success) { $VerMatch.Groups[1].Value } else { "1.0.0" }
+
+$OutApk = Join-Path $Build "IrisQuietFan-v$VersionName.apk"
 & $Apksigner sign --ks $Keystore --ks-key-alias $KeyAlias --ks-pass "pass:$StorePass" --key-pass "pass:$KeyPass" --out $OutApk $AlignedApk
 if ($LASTEXITCODE -ne 0) { throw "apksigner failed" }
 

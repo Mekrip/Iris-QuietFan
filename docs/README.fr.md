@@ -132,14 +132,14 @@ Ce projet ne dépend **d'aucun Gradle ni d'aucune bibliothèque tierce** et se c
 ```powershell
 .\build.ps1
 ```
-Sortie : `.\build\IrisQuietFan.apk`
+Sortie : `.\build\IrisQuietFan-v<version>.apk`
 
 ### Linux / macOS
 ```bash
 chmod +x build.sh
 ./build.sh
 ```
-Sortie : `./build/IrisQuietFan.apk`
+Sortie : `./build/IrisQuietFan-v<version>.apk`
 
 ### Optionnel : Keystore de signature personnalisé
 Par défaut, les scripts génèrent un fichier `debug.keystore` anonyme en local (exclu par `.gitignore`). Pour signer avec votre propre clé de publication, définissez ces variables d'environnement avant le build :

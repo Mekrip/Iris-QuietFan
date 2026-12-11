@@ -132,14 +132,14 @@ This project intentionally has **zero Gradle or third-party dependencies** and c
 ```powershell
 .\build.ps1
 ```
-Output: `.\build\IrisQuietFan.apk`
+Output: `.\build\IrisQuietFan-v<version>.apk`
 
 ### Linux / macOS
 ```bash
 chmod +x build.sh
 ./build.sh
 ```
-Output: `./build/IrisQuietFan.apk`
+Output: `./build/IrisQuietFan-v<version>.apk`
 
 ### Optional: Custom Release Keystore
 By default, the build scripts generate an anonymous local `debug.keystore` (gitignored). To sign with your own release keystore, set these environment variables before running the build script:
