@@ -18,7 +18,7 @@ An independent, open-source Android TV / Google TV utility that restores whisper
 - [Compatibility](#compatibility)
 - [Quick Start (For Everyday Users)](#quick-start-for-everyday-users)
 - [Thermal Safety Curve](#thermal-safety-curve)
-- [Technical Deep Dive (For Experienced Users & Developers)](#technical-deep-dive-for-experienced-users--developers)
+- [Technical Deep Dive (For Experienced Users and Developers)](#technical-deep-dive-for-experienced-users-and-developers)
 - [Building from Source](#building-from-source)
 - [License](#license)
 
@@ -107,7 +107,7 @@ The background service polls the projector's internal laser NTC sensors (`L1-L3`
 
 ---
 
-## Technical Deep Dive (For Experienced Users & Developers)
+## Technical Deep Dive (For Experienced Users and Developers)
 
 ### How the Root Cause Was Identified
 1. **Live Telemetry & Sysfs Observation:**

@@ -18,7 +18,7 @@ Une application open-source indépendante pour Android TV / Google TV qui rétab
 - [Compatibilité](#compatibilité)
 - [Démarrage rapide (pour tous les utilisateurs)](#démarrage-rapide-pour-tous-les-utilisateurs)
 - [Courbe de sécurité thermique](#courbe-de-sécurité-thermique)
-- [Détails techniques (utilisateurs avancés & développeurs)](#détails-techniques-utilisateurs-avancés--développeurs)
+- [Détails techniques (utilisateurs avancés et développeurs)](#détails-techniques-utilisateurs-avancés-et-développeurs)
 - [Compiler depuis les sources](#compiler-depuis-les-sources)
 - [Licence](#licence)
 
@@ -107,7 +107,7 @@ Le service d'arrière-plan interroge toutes les **3 secondes** les capteurs NTC 
 
 ---
 
-## Détails techniques (utilisateurs avancés & développeurs)
+## Détails techniques (utilisateurs avancés et développeurs)
 
 ### Comment la cause a été identifiée
 1. **Diagnostic en direct via ADB :**

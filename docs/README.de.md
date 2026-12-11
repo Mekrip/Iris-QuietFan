@@ -16,9 +16,9 @@ Eine unabhängige Open-Source-App für Android TV / Google TV, die die flüsterl
 
 - [Warum diese App entstanden ist](#warum-diese-app-entstanden-ist)
 - [Kompatibilität](#kompatibilität)
-- [Quick-Start (für Einsteiger – ganz ohne Vorwissen)](#quick-start-für-einsteiger--ganz-ohne-vorwissen)
+- [Quick-Start (für Einsteiger)](#quick-start-für-einsteiger)
 - [Thermische Sicherheitskurve](#thermische-sicherheitskurve)
-- [Technischer Hintergrund (für Erfahrene & Entwickler)](#technischer-hintergrund-für-erfahrene--entwickler)
+- [Technischer Hintergrund (für Erfahrene und Entwickler)](#technischer-hintergrund-für-erfahrene-und-entwickler)
 - [Selbst bauen (Build from Source)](#selbst-bauen-build-from-source)
 - [Lizenz](#lizenz)
 
@@ -47,7 +47,7 @@ Mit dem Firmware-Update `V1.1.51.4` wurde beim JMGO Iris Ultra die Mindest-Lüft
 
 ---
 
-## Quick-Start (für Einsteiger - ganz ohne Vorwissen)
+## Quick-Start (für Einsteiger)
 
 ### 1. APK herunterladen
 Lade dir die aktuelle `IrisQuietFan.apk` aus den **Releases** dieses Repositories herunter (oder baue sie dir selbst über die Entwickler-Anleitung weiter unten).
@@ -107,7 +107,7 @@ Der Hintergrunddienst liest alle **3 Sekunden** die internen Laser-NTC-Sensoren 
 
 ---
 
-## Technischer Hintergrund (für Erfahrene & Entwickler)
+## Technischer Hintergrund (für Erfahrene und Entwickler)
 
 ### Wie die Ursache gefunden wurde
 1. **Live-Diagnose per ADB:**
