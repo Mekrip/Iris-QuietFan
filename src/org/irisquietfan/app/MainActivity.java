@@ -1,29 +1,71 @@
 package org.irisquietfan.app;
 
 import android.app.Activity;
+import android.app.Dialog;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
+import android.view.Window;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.File;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
     private JmgoBridge previewBridge;
+    private String appVersion = "1.1.0";
+    private boolean mainUiBuilt = false;
 
-    private TextView badgeView;
+    // Disclaimer screen views
+    private TextView discTitleView;
+    private TextView discBodyView;
+    private Button discAcceptBtn;
+    private Button discDeclineBtn;
+    private Button discLangBtn;
+
+    // Main screen views
+    private TextView titleView;
     private TextView connectionView;
+
+    // Announcement banner views
+    private LinearLayout announcementCard;
+    private TextView announcementTitleView;
+    private TextView announcementBodyView;
+    private Button announcementDismissBtn;
+    private GitHubClient.Announcement activeAnnouncement;
+
+    // Update views
+    private Button updateBannerBtn;
+    private TextView updateNoteView;
+    private GitHubClient.ReleaseInfo latestRelease;
+    private boolean checkingUpdates = false;
+    private boolean downloadingUpdate = false;
+    private int downloadPct = -1;
+    private boolean showUpToDateNote = false;
+    private String lastUpdateError = null;
+    private boolean showNeedPermNote = false;
+
+    // Status & control views
+    private TextView badgeView;
     private TextView laserLabelView;
     private TextView dmdLabelView;
     private TextView fanLabelView;
@@ -37,9 +79,9 @@ public class MainActivity extends Activity {
     private TextView footerView;
 
     private Button toggleBtn;
-    private Button profileBtn;
     private Button autostartBtn;
     private Button langBtn;
+    private Button checkUpdateBtn;
     private Button testFan1Btn;
     private Button testFan2Btn;
     private Button testBothBtn;
@@ -47,6 +89,13 @@ public class MainActivity extends Activity {
     private boolean localTestRunning = false;
     private int testRemainingSec = 0;
     private int activeTestTarget = 0; // 1=fan1, 2=fan2, 3=both
+
+    private final Runnable clearUpToDateTask = () -> {
+        showUpToDateNote = false;
+        if (mainUiBuilt) {
+            refreshUpdateViews(Strings.resolveLang(MainActivity.this));
+        }
+    };
 
     private final Runnable testCountdownTask = new Runnable() {
         @Override
@@ -65,6 +114,7 @@ public class MainActivity extends Activity {
     private final Runnable refreshTask = new Runnable() {
         @Override
         public void run() {
+            if (!mainUiBuilt) return;
             refreshUi();
             uiHandler.postDelayed(this, 1500L);
         }
@@ -73,22 +123,26 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        appVersion = resolveAppVersion();
 
-        previewBridge = new JmgoBridge(this, (connected, err) -> uiHandler.post(this::refreshUi));
-        previewBridge.connect();
-
-        buildUi();
-
-        if (FanPrefs.isEnabled(this) && !FanControlService.isRunning) {
-            FanControlService.start(this);
+        if (!FanPrefs.isDisclaimerAccepted(this)) {
+            buildDisclaimerUi();
+        } else {
+            enterMainScreen();
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (!mainUiBuilt) return;
+
         if (previewBridge != null && !previewBridge.isConnected()) {
             previewBridge.connect();
+        }
+        if (showNeedPermNote && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && getPackageManager().canRequestPackageInstalls()) {
+            showNeedPermNote = false;
         }
         uiHandler.removeCallbacks(refreshTask);
         uiHandler.post(refreshTask);
@@ -102,6 +156,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        uiHandler.removeCallbacksAndMessages(null);
         if (localTestRunning) {
             finishFanTest();
         }
@@ -111,7 +166,134 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    private void buildUi() {
+    private String resolveAppVersion() {
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (pi != null && pi.versionName != null && !pi.versionName.isEmpty()) {
+                return pi.versionName;
+            }
+        } catch (Exception ignored) {
+        }
+        return "1.1.0";
+    }
+
+    // -------------------------------------------------------------------------
+    // First-Launch Mandatory Disclaimer UI
+    // -------------------------------------------------------------------------
+
+    private void buildDisclaimerUi() {
+        String l = Strings.resolveLang(this);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(Color.parseColor("#0B1120"));
+        scroll.setFillViewport(true);
+
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setGravity(Gravity.CENTER);
+        outer.setPadding(dp(56), dp(28), dp(56), dp(28));
+        scroll.addView(outer);
+
+        LinearLayout card = makeStyledCard("#131C31", "#F59E0B", 2);
+        card.setPadding(dp(28), dp(24), dp(28), dp(24));
+        outer.addView(card, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // Top row: App title + Language switch
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(topRow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        discTitleView = new TextView(this);
+        discTitleView.setText(Strings.disclaimerTitle(l));
+        discTitleView.setTextColor(Color.parseColor("#FBBF24"));
+        discTitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        discTitleView.setTypeface(Typeface.DEFAULT_BOLD);
+        topRow.addView(discTitleView, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        discLangBtn = makeTvButton(Strings.btnLanguage(l, FanPrefs.getLanguage(this)), "#1E293B", "#334155");
+        discLangBtn.setPadding(dp(14), 0, dp(14), 0);
+        applyLanguageButtonLook(discLangBtn, l, FanPrefs.getLanguage(this));
+        discLangBtn.setOnClickListener(v -> showLanguageDialog(true));
+        LinearLayout.LayoutParams langLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(42));
+        langLp.leftMargin = dp(16);
+        topRow.addView(discLangBtn, langLp);
+
+        discBodyView = new TextView(this);
+        discBodyView.setText(Strings.disclaimerBody(l));
+        discBodyView.setTextColor(Color.parseColor("#E2E8F0"));
+        discBodyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        discBodyView.setLineSpacing(dp(4), 1.0f);
+        LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bodyLp.topMargin = dp(18);
+        card.addView(discBodyView, bodyLp);
+
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = dp(24);
+        card.addView(btnRow, rowLp);
+
+        discAcceptBtn = makeTvButton(Strings.disclaimerAccept(l), "#15803D", "#16A34A");
+        discAcceptBtn.setOnClickListener(v -> {
+            FanPrefs.setDisclaimerAccepted(this);
+            enterMainScreen();
+        });
+        LinearLayout.LayoutParams accLp = new LinearLayout.LayoutParams(0, dp(52), 1.3f);
+        accLp.rightMargin = dp(10);
+        btnRow.addView(discAcceptBtn, accLp);
+
+        discDeclineBtn = makeTvButton(Strings.disclaimerDecline(l), "#7F1D1D", "#B91C1C");
+        discDeclineBtn.setOnClickListener(v -> finish());
+        LinearLayout.LayoutParams decLp = new LinearLayout.LayoutParams(0, dp(52), 1f);
+        decLp.leftMargin = dp(10);
+        btnRow.addView(discDeclineBtn, decLp);
+
+        setContentView(scroll);
+        discAcceptBtn.requestFocus();
+    }
+
+    private void refreshDisclaimerTexts() {
+        String l = Strings.resolveLang(this);
+        if (discTitleView != null) discTitleView.setText(Strings.disclaimerTitle(l));
+        if (discBodyView != null) discBodyView.setText(Strings.disclaimerBody(l));
+        if (discAcceptBtn != null) discAcceptBtn.setText(Strings.disclaimerAccept(l));
+        if (discDeclineBtn != null) discDeclineBtn.setText(Strings.disclaimerDecline(l));
+        if (discLangBtn != null) applyLanguageButtonLook(discLangBtn, l, FanPrefs.getLanguage(this));
+    }
+
+    // -------------------------------------------------------------------------
+    // Main Screen
+    // -------------------------------------------------------------------------
+
+    private void enterMainScreen() {
+        if (previewBridge == null) {
+            previewBridge = new JmgoBridge(this, (connected, err) -> uiHandler.post(this::refreshUi));
+        }
+        previewBridge.connect();
+
+        buildMainUi();
+        mainUiBuilt = true;
+
+        if (FanPrefs.isEnabled(this) && !FanControlService.isRunning) {
+            FanControlService.start(this);
+        }
+
+        uiHandler.removeCallbacks(refreshTask);
+        uiHandler.post(refreshTask);
+
+        // Silent background checks on startup
+        checkUpdates(false);
+        loadAnnouncement();
+    }
+
+    private void buildMainUi() {
         String l = Strings.resolveLang(this);
 
         ScrollView scroll = new ScrollView(this);
@@ -120,7 +302,7 @@ public class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(44), dp(24), dp(44), dp(24));
+        root.setPadding(dp(44), dp(22), dp(44), dp(22));
         scroll.addView(root);
 
         // Header Row
@@ -128,12 +310,12 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView title = new TextView(this);
-        title.setText(Strings.appTitle(l));
-        title.setTextColor(Color.parseColor("#F8FAFC"));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        header.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        titleView = new TextView(this);
+        titleView.setText(Strings.appTitle(l, appVersion));
+        titleView.setTextColor(Color.parseColor("#F8FAFC"));
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 27);
+        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        header.addView(titleView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         connectionView = new TextView(this);
         connectionView.setText(Strings.connecting(l));
@@ -142,11 +324,67 @@ public class MainActivity extends Activity {
         header.addView(connectionView);
         root.addView(header);
 
+        // Remote Announcement Banner (hidden until an active non-dismissed message is loaded)
+        announcementCard = makeStyledCard("#0F243E", "#38BDF8", 2);
+        announcementCard.setOrientation(LinearLayout.HORIZONTAL);
+        announcementCard.setGravity(Gravity.CENTER_VERTICAL);
+        announcementCard.setVisibility(View.GONE);
+        LinearLayout.LayoutParams annLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        annLp.topMargin = dp(12);
+        root.addView(announcementCard, annLp);
+
+        LinearLayout annTextCol = new LinearLayout(this);
+        annTextCol.setOrientation(LinearLayout.VERTICAL);
+        announcementCard.addView(annTextCol, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        announcementTitleView = new TextView(this);
+        announcementTitleView.setTextColor(Color.parseColor("#38BDF8"));
+        announcementTitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        announcementTitleView.setTypeface(Typeface.DEFAULT_BOLD);
+        annTextCol.addView(announcementTitleView);
+
+        announcementBodyView = new TextView(this);
+        announcementBodyView.setTextColor(Color.parseColor("#E2E8F0"));
+        announcementBodyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        LinearLayout.LayoutParams abLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        abLp.topMargin = dp(3);
+        annTextCol.addView(announcementBodyView, abLp);
+
+        announcementDismissBtn = makeTvButton(Strings.btnDismissAnnouncement(l), "#1E293B", "#334155");
+        announcementDismissBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        announcementDismissBtn.setPadding(dp(14), 0, dp(14), 0);
+        announcementDismissBtn.setOnClickListener(v -> onDismissAnnouncementClicked());
+        LinearLayout.LayoutParams adLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(40));
+        adLp.leftMargin = dp(14);
+        announcementCard.addView(announcementDismissBtn, adLp);
+
+        // Update Available Banner Button (hidden unless newer release found)
+        updateBannerBtn = makeTvButton("", "#1D4ED8", "#2563EB");
+        updateBannerBtn.setVisibility(View.GONE);
+        updateBannerBtn.setOnClickListener(v -> onUpdateBannerClicked());
+        LinearLayout.LayoutParams ubLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        ubLp.topMargin = dp(12);
+        root.addView(updateBannerBtn, ubLp);
+
+        updateNoteView = new TextView(this);
+        updateNoteView.setVisibility(View.GONE);
+        updateNoteView.setTextColor(Color.parseColor("#FBBF24"));
+        updateNoteView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        LinearLayout.LayoutParams unLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        unLp.topMargin = dp(6);
+        root.addView(updateNoteView, unLp);
+
         // Status Card
         LinearLayout statusCard = makeCard("#131C31");
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        cardLp.topMargin = dp(14);
+        cardLp.topMargin = dp(12);
         root.addView(statusCard, cardLp);
 
         badgeView = new TextView(this);
@@ -162,7 +400,7 @@ public class MainActivity extends Activity {
         metricsRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        mLp.topMargin = dp(14);
+        mLp.topMargin = dp(12);
         statusCard.addView(metricsRow, mLp);
 
         TextView[] tLaser = addMetricTile(metricsRow, Strings.metricLaserMax(l), "-- °C");
@@ -190,7 +428,7 @@ public class MainActivity extends Activity {
         LinearLayout controlsCard = makeCard("#131C31");
         LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        cLp.topMargin = dp(14);
+        cLp.topMargin = dp(12);
         root.addView(controlsCard, cLp);
 
         toggleBtn = makeTvButton(Strings.btnEnable(l), "#15803D", "#16A34A");
@@ -204,30 +442,32 @@ public class MainActivity extends Activity {
         sLp.topMargin = dp(10);
         controlsCard.addView(subRow, sLp);
 
-        profileBtn = makeTvButton(Strings.btnProfile(l, FanPrefs.getProfile(this)), "#1E293B", "#334155");
-        profileBtn.setOnClickListener(v -> onProfileClicked());
-        LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(0, dp(48), 1.15f);
-        pLp.rightMargin = dp(8);
-        subRow.addView(profileBtn, pLp);
-
         autostartBtn = makeTvButton(Strings.btnAutostart(l, FanPrefs.isAutostart(this)), "#1E293B", "#334155");
         autostartBtn.setOnClickListener(v -> onAutostartClicked());
-        LinearLayout.LayoutParams aLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
-        aLp.leftMargin = dp(4);
-        aLp.rightMargin = dp(4);
+        LinearLayout.LayoutParams aLp = new LinearLayout.LayoutParams(0, dp(48), 1.05f);
+        aLp.rightMargin = dp(8);
         subRow.addView(autostartBtn, aLp);
 
         langBtn = makeTvButton(Strings.btnLanguage(l, FanPrefs.getLanguage(this)), "#1E293B", "#334155");
-        langBtn.setOnClickListener(v -> onLanguageClicked());
-        LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(0, dp(48), 0.9f);
-        lLp.leftMargin = dp(8);
+        langBtn.setPadding(dp(14), 0, dp(14), 0);
+        applyLanguageButtonLook(langBtn, l, FanPrefs.getLanguage(this));
+        langBtn.setOnClickListener(v -> showLanguageDialog(false));
+        LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(0, dp(48), 0.95f);
+        lLp.leftMargin = dp(4);
+        lLp.rightMargin = dp(4);
         subRow.addView(langBtn, lLp);
+
+        checkUpdateBtn = makeTvButton(Strings.btnCheckUpdate(l, false, null), "#1E293B", "#334155");
+        checkUpdateBtn.setOnClickListener(v -> onCheckUpdateClicked());
+        LinearLayout.LayoutParams uLp = new LinearLayout.LayoutParams(0, dp(48), 1.0f);
+        uLp.leftMargin = dp(8);
+        subRow.addView(checkUpdateBtn, uLp);
 
         // Fan Test Card
         LinearLayout testCard = makeCard("#131C31");
         LinearLayout.LayoutParams tcLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tcLp.topMargin = dp(14);
+        tcLp.topMargin = dp(12);
         root.addView(testCard, tcLp);
 
         testStatusView = new TextView(this);
@@ -276,6 +516,224 @@ public class MainActivity extends Activity {
         toggleBtn.requestFocus();
     }
 
+    // -------------------------------------------------------------------------
+    // Remote Announcements & GitHub Self-Updater
+    // -------------------------------------------------------------------------
+
+    private void loadAnnouncement() {
+        GitHubClient.fetchAnnouncement(ann -> uiHandler.post(() -> {
+            if (!mainUiBuilt) return;
+            if (ann != null && !ann.id.equals(FanPrefs.getDismissedAnnouncementId(MainActivity.this))) {
+                activeAnnouncement = ann;
+            } else {
+                activeAnnouncement = null;
+            }
+            refreshAnnouncementView(Strings.resolveLang(MainActivity.this));
+        }));
+    }
+
+    private void onDismissAnnouncementClicked() {
+        if (activeAnnouncement != null) {
+            FanPrefs.setDismissedAnnouncementId(this, activeAnnouncement.id);
+            activeAnnouncement = null;
+        }
+        refreshAnnouncementView(Strings.resolveLang(this));
+        if (toggleBtn != null) {
+            toggleBtn.requestFocus();
+        }
+    }
+
+    private void refreshAnnouncementView(String l) {
+        if (announcementCard == null) return;
+        if (activeAnnouncement == null) {
+            announcementCard.setVisibility(View.GONE);
+            return;
+        }
+
+        String bgHex = "#0F243E";
+        String strokeHex = "#38BDF8";
+        String titleHex = "#38BDF8";
+        if ("warning".equals(activeAnnouncement.type)) {
+            bgHex = "#33240C";
+            strokeHex = "#F59E0B";
+            titleHex = "#FBBF24";
+        } else if ("alert".equals(activeAnnouncement.type)) {
+            bgHex = "#3B1219";
+            strokeHex = "#EF4444";
+            titleHex = "#F87171";
+        }
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor(bgHex));
+        bg.setCornerRadius(dp(12));
+        bg.setStroke(dp(2), Color.parseColor(strokeHex));
+        announcementCard.setBackground(bg);
+
+        String t = activeAnnouncement.getTitle(l);
+        String b = activeAnnouncement.getBody(l);
+        announcementTitleView.setText(t);
+        announcementTitleView.setTextColor(Color.parseColor(titleHex));
+        announcementTitleView.setVisibility(t.isEmpty() ? View.GONE : View.VISIBLE);
+
+        announcementBodyView.setText(b);
+        announcementBodyView.setVisibility(b.isEmpty() ? View.GONE : View.VISIBLE);
+
+        announcementDismissBtn.setText(Strings.btnDismissAnnouncement(l));
+        announcementCard.setVisibility(View.VISIBLE);
+    }
+
+    private void onCheckUpdateClicked() {
+        if (checkingUpdates || downloadingUpdate) return;
+        checkUpdates(true);
+        loadAnnouncement();
+    }
+
+    private void checkUpdates(boolean manual) {
+        checkingUpdates = true;
+        showUpToDateNote = false;
+        lastUpdateError = null;
+        uiHandler.removeCallbacks(clearUpToDateTask);
+        if (mainUiBuilt) {
+            refreshUpdateViews(Strings.resolveLang(this));
+        }
+
+        GitHubClient.checkLatestRelease(appVersion, info -> uiHandler.post(() -> {
+            checkingUpdates = false;
+            if (!mainUiBuilt) return;
+
+            if (info.error != null) {
+                if (manual) {
+                    lastUpdateError = info.error;
+                }
+            } else if (info.hasUpdate) {
+                latestRelease = info;
+                lastUpdateError = null;
+            } else {
+                latestRelease = null;
+                lastUpdateError = null;
+                if (manual) {
+                    showUpToDateNote = true;
+                    uiHandler.postDelayed(clearUpToDateTask, 6000L);
+                }
+            }
+            refreshUpdateViews(Strings.resolveLang(MainActivity.this));
+        }));
+    }
+
+    private void onUpdateBannerClicked() {
+        if (downloadingUpdate || latestRelease == null || !latestRelease.hasUpdate) return;
+        String l = Strings.resolveLang(this);
+
+        if (latestRelease.apkUrl == null || latestRelease.apkUrl.isEmpty()) {
+            lastUpdateError = null;
+            showNeedPermNote = false;
+            updateNoteView.setText(Strings.updateAvailableManual(l, latestRelease.version));
+            updateNoteView.setTextColor(Color.parseColor("#93C5FD"));
+            updateNoteView.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !getPackageManager().canRequestPackageInstalls()) {
+            showNeedPermNote = true;
+            lastUpdateError = null;
+            refreshUpdateViews(l);
+            try {
+                Intent permIntent = new Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()));
+                startActivity(permIntent);
+            } catch (Exception ignored) {
+            }
+            return;
+        }
+
+        showNeedPermNote = false;
+        lastUpdateError = null;
+        downloadingUpdate = true;
+        downloadPct = 0;
+        refreshUpdateViews(l);
+
+        GitHubClient.downloadUpdateApk(this, latestRelease.apkUrl, new GitHubClient.DownloadCallback() {
+            @Override
+            public void onProgress(int percent) {
+                uiHandler.post(() -> {
+                    downloadPct = percent;
+                    if (mainUiBuilt) {
+                        refreshUpdateViews(Strings.resolveLang(MainActivity.this));
+                    }
+                });
+            }
+
+            @Override
+            public void onComplete(File apkFile, String error) {
+                uiHandler.post(() -> {
+                    downloadingUpdate = false;
+                    downloadPct = -1;
+                    if (!mainUiBuilt) return;
+                    if (error != null || apkFile == null) {
+                        lastUpdateError = error != null ? error : "Download failed";
+                        refreshUpdateViews(Strings.resolveLang(MainActivity.this));
+                        return;
+                    }
+                    lastUpdateError = null;
+                    refreshUpdateViews(Strings.resolveLang(MainActivity.this));
+                    launchApkInstaller();
+                });
+            }
+        });
+    }
+
+    private void launchApkInstaller() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(ApkFileProvider.getUpdateApkUri(), ApkFileProvider.APK_MIME);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception e) {
+            lastUpdateError = e.getMessage() != null ? e.getMessage() : "Installer unavailable";
+            refreshUpdateViews(Strings.resolveLang(this));
+        }
+    }
+
+    private void refreshUpdateViews(String l) {
+        if (checkUpdateBtn != null) {
+            String note = showUpToDateNote ? Strings.updateUpToDate(l) : null;
+            checkUpdateBtn.setText(Strings.btnCheckUpdate(l, checkingUpdates, note));
+        }
+        if (updateBannerBtn != null) {
+            if (latestRelease != null && latestRelease.hasUpdate) {
+                if (downloadingUpdate) {
+                    updateBannerBtn.setText(Strings.updateDownloading(l, downloadPct));
+                } else if (latestRelease.apkUrl != null) {
+                    updateBannerBtn.setText(Strings.updateAvailable(l, latestRelease.version));
+                } else {
+                    updateBannerBtn.setText(Strings.updateAvailableManual(l, latestRelease.version));
+                }
+                updateBannerBtn.setVisibility(View.VISIBLE);
+            } else {
+                updateBannerBtn.setVisibility(View.GONE);
+            }
+        }
+        if (updateNoteView != null) {
+            if (showNeedPermNote) {
+                updateNoteView.setText(Strings.updateNeedPermission(l));
+                updateNoteView.setTextColor(Color.parseColor("#FBBF24"));
+                updateNoteView.setVisibility(View.VISIBLE);
+            } else if (lastUpdateError != null && !lastUpdateError.isEmpty()) {
+                updateNoteView.setText(Strings.updateError(l, lastUpdateError));
+                updateNoteView.setTextColor(Color.parseColor("#F87171"));
+                updateNoteView.setVisibility(View.VISIBLE);
+            } else {
+                updateNoteView.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Fan Controls & Test Actions
+    // -------------------------------------------------------------------------
+
     private void onToggleClicked() {
         if (localTestRunning) {
             uiHandler.removeCallbacks(testCountdownTask);
@@ -297,32 +755,137 @@ public class MainActivity extends Activity {
         uiHandler.postDelayed(this::refreshUi, 350L);
     }
 
-    private void onProfileClicked() {
-        int cur = FanPrefs.getProfile(this);
-        int next = (cur == FanPrefs.PROFILE_QUIET)
-                ? FanPrefs.PROFILE_BALANCED
-                : FanPrefs.PROFILE_QUIET;
-        FanPrefs.setProfile(this, next);
-        if (FanControlService.isRunning) {
-            FanControlService.start(this);
-        }
-        refreshUi();
-    }
-
     private void onAutostartClicked() {
         boolean next = !FanPrefs.isAutostart(this);
         FanPrefs.setAutostart(this, next);
         refreshUi();
     }
 
-    private void onLanguageClicked() {
-        String cur = FanPrefs.getLanguage(this);
-        String next = FanPrefs.nextLanguage(cur);
-        FanPrefs.setLanguage(this, next);
-        if (FanControlService.isRunning) {
-            FanControlService.start(this); // refresh localized service status/notification
+    private void showLanguageDialog(boolean isDisclaimer) {
+        String l = Strings.resolveLang(this);
+        String currentPref = FanPrefs.getLanguage(this);
+
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         }
-        refreshUi();
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout card = makeStyledCard("#0F172A", "#38BDF8", 2);
+        card.setPadding(dp(22), dp(18), dp(22), dp(18));
+        scroll.addView(card, new LinearLayout.LayoutParams(dp(440), LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView header = new TextView(this);
+        header.setText(Strings.langDialogTitle(l));
+        header.setTextColor(Color.parseColor("#F8FAFC"));
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        header.setTypeface(Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hLp.bottomMargin = dp(12);
+        card.addView(header, hLp);
+
+        final String[][] options = new String[][]{
+                {FanPrefs.LANG_AUTO, Strings.langAutoOption(l)},
+                {FanPrefs.LANG_EN, "English"},
+                {FanPrefs.LANG_DE, "Deutsch"},
+                {FanPrefs.LANG_FR, "Français"},
+                {FanPrefs.LANG_ES, "Español"},
+                {FanPrefs.LANG_TR, "Türkçe"},
+                {FanPrefs.LANG_ZH, "中文"}
+        };
+
+        View focusTarget = null;
+        for (String[] opt : options) {
+            final String code = opt[0];
+            final String label = opt[1];
+            boolean selected = code.equals(currentPref);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(14), dp(10), dp(14), dp(10));
+            row.setClickable(true);
+            row.setFocusable(true);
+            row.setFocusableInTouchMode(true);
+            styleDialogOption(row, selected);
+
+            ImageView flag = new ImageView(this);
+            flag.setImageDrawable(new FlagDrawable(code, dp(34), dp(22), dp(4)));
+            LinearLayout.LayoutParams fLp = new LinearLayout.LayoutParams(dp(34), dp(22));
+            fLp.rightMargin = dp(14);
+            row.addView(flag, fLp);
+
+            TextView nameView = new TextView(this);
+            nameView.setText(label);
+            nameView.setTextColor(selected ? Color.parseColor("#F8FAFC") : Color.parseColor("#E2E8F0"));
+            nameView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            nameView.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            row.addView(nameView, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            if (selected) {
+                TextView check = new TextView(this);
+                check.setText("✓");
+                check.setTextColor(Color.parseColor("#4ADE80"));
+                check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+                check.setTypeface(Typeface.DEFAULT_BOLD);
+                row.addView(check);
+                focusTarget = row;
+            }
+
+            row.setOnClickListener(v -> {
+                FanPrefs.setLanguage(this, code);
+                if (isDisclaimer) {
+                    refreshDisclaimerTexts();
+                } else {
+                    if (FanControlService.isRunning) {
+                        FanControlService.start(this);
+                    }
+                    refreshUi();
+                }
+                dialog.dismiss();
+            });
+
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rLp.topMargin = dp(6);
+            card.addView(row, rLp);
+        }
+
+        dialog.setContentView(scroll);
+        dialog.setCancelable(true);
+        dialog.show();
+        if (focusTarget != null) {
+            focusTarget.requestFocus();
+        }
+    }
+
+    private void applyLanguageButtonLook(Button btn, String resolvedLang, String prefLang) {
+        btn.setText(Strings.btnLanguage(resolvedLang, prefLang) + "  ▾");
+        FlagDrawable flag = new FlagDrawable(resolvedLang, dp(26), dp(17), dp(3));
+        flag.setBounds(0, 0, dp(26), dp(17));
+        btn.setCompoundDrawables(flag, null, null, null);
+        btn.setCompoundDrawablePadding(dp(8));
+    }
+
+    private void styleDialogOption(View v, boolean selected) {
+        GradientDrawable normal = new GradientDrawable();
+        normal.setColor(Color.parseColor(selected ? "#162A45" : "#131C31"));
+        normal.setCornerRadius(dp(10));
+        normal.setStroke(dp(1), Color.parseColor(selected ? "#38BDF8" : "#1E293B"));
+
+        GradientDrawable focused = new GradientDrawable();
+        focused.setColor(Color.parseColor("#1E3A5F"));
+        focused.setCornerRadius(dp(10));
+        focused.setStroke(dp(3), Color.parseColor("#38BDF8"));
+
+        StateListDrawable sld = new StateListDrawable();
+        sld.addState(new int[]{android.R.attr.state_focused}, focused);
+        sld.addState(new int[]{android.R.attr.state_pressed}, focused);
+        sld.addState(new int[]{}, normal);
+        v.setBackground(sld);
     }
 
     private void startFanTest(int target, int fan1, int fan2, int seconds) {
@@ -356,8 +919,10 @@ public class MainActivity extends Activity {
         } else if (previewBridge != null && previewBridge.isConnected()) {
             previewBridge.restoreJmgoAuto();
         }
-        updateTestStatusText(Strings.resolveLang(this));
-        uiHandler.postDelayed(this::refreshUi, 300L);
+        if (mainUiBuilt) {
+            updateTestStatusText(Strings.resolveLang(this));
+            uiHandler.postDelayed(this::refreshUi, 300L);
+        }
     }
 
     private String getTestName(String l, int target) {
@@ -367,6 +932,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateTestStatusText(String l) {
+        if (testStatusView == null) return;
         if (localTestRunning) {
             testStatusView.setText(Strings.testHeaderRunning(l, getTestName(l, activeTestTarget), testRemainingSec));
             testStatusView.setTextColor(Color.parseColor("#38BDF8"));
@@ -377,10 +943,12 @@ public class MainActivity extends Activity {
     }
 
     private void refreshUi() {
+        if (!mainUiBuilt) return;
         String l = Strings.resolveLang(this);
         Locale loc = Strings.localeFor(l);
 
         // Update all localized labels live
+        titleView.setText(Strings.appTitle(l, appVersion));
         laserLabelView.setText(Strings.metricLaserMax(l));
         dmdLabelView.setText(Strings.metricDmd(l));
         fanLabelView.setText(Strings.metricFans(l));
@@ -390,6 +958,8 @@ public class MainActivity extends Activity {
         testBothBtn.setText(Strings.btnTestBoth(l));
         footerView.setText(Strings.safetyFooter(l));
         updateTestStatusText(l);
+        refreshAnnouncementView(l);
+        refreshUpdateViews(l);
 
         boolean serviceActive = FanControlService.isRunning;
         FanControlService.Status st = FanControlService.lastStatus;
@@ -473,10 +1043,13 @@ public class MainActivity extends Activity {
             modeView.setTextColor(Color.parseColor("#E2E8F0"));
         }
 
-        profileBtn.setText(Strings.btnProfile(l, FanPrefs.getProfile(this)));
         autostartBtn.setText(Strings.btnAutostart(l, FanPrefs.isAutostart(this)));
-        langBtn.setText(Strings.btnLanguage(l, FanPrefs.getLanguage(this)));
+        applyLanguageButtonLook(langBtn, l, FanPrefs.getLanguage(this));
     }
+
+    // -------------------------------------------------------------------------
+    // UI Helpers
+    // -------------------------------------------------------------------------
 
     private void setBadge(String text, String hexColor) {
         badgeView.setText(text);
@@ -487,13 +1060,17 @@ public class MainActivity extends Activity {
     }
 
     private LinearLayout makeCard(String hexBg) {
+        return makeStyledCard(hexBg, "#1E293B", 1);
+    }
+
+    private LinearLayout makeStyledCard(String hexBg, String hexStroke, int strokeDp) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(20), dp(16), dp(20), dp(16));
+        card.setPadding(dp(20), dp(14), dp(20), dp(14));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.parseColor(hexBg));
         bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), Color.parseColor("#1E293B"));
+        bg.setStroke(dp(strokeDp), Color.parseColor(hexStroke));
         card.setBackground(bg);
         return card;
     }

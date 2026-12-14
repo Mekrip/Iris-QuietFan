@@ -1,6 +1,6 @@
 # Iris QuietFan
 
-**English** | [Deutsch](docs/README.de.md) | [Français](docs/README.fr.md)
+**English** | [Deutsch](docs/README.de.md) | [Français](docs/README.fr.md) | [Español](docs/README.es.md) | [Türkçe](docs/README.tr.md) | [中文](docs/README.zh.md)
 
 An independent, open-source Android TV / Google TV utility that restores whisper-quiet, temperature-monitored fan control (`20% / 25%`) on the **JMGO Iris Ultra** after firmware `V1.1.51.4` raised the minimum idle fan floor to `30% / 35%` - **with no root, no unlocked bootloader, and no PC required after installation**.
 
@@ -54,11 +54,10 @@ Download the latest `IrisQuietFan.apk` from the **Releases** page of this reposi
 
 ### 2. Install the APK on Your Projector
 
-#### Option A: Via USB Flash Drive (Easiest)
+#### Option A: Via USB Flash Drive (Easiest - No Extra Apps Needed)
 1. Copy `IrisQuietFan.apk` onto a USB flash drive and plug it into the projector's USB port.
-2. On Google TV, open a file manager app (e.g., *File Manager+* or *X-plore* from the Google Play Store).
-3. Navigate to your USB drive and select `IrisQuietFan.apk`.
-4. If prompted, allow **"Install unknown apps"** for the file manager in Android settings, then confirm **Install**.
+2. On Google TV, open JMGO's pre-installed **File Management** app.
+3. Navigate to your USB drive, select `IrisQuietFan.apk`, and confirm **Install**.
 
 #### Option B: Wirelessly from Your Phone
 1. Install **Send Files to TV** (from the Play Store) on both your smartphone and your projector.
@@ -74,15 +73,15 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
 ```
 
 ### 3. Using the App (with Your JMGO Remote)
-1. Open **Iris QuietFan** from your Google TV app list.
+1. Open **Iris QuietFan** from your Google TV app list. On first launch, read and confirm the **Important Notice / Disclaimer** (you can switch the language directly on that screen if needed).
 2. Check the top-right status indicator: it should show **● Connected to system service**, and live temperatures (**Laser Max**, **DMD Chip**, **Fan 1 / 2**) should appear immediately.
-3. Press **ENABLE Quiet Fan Control**:
+3. Press **ENABLE Quiet Fan Control (20% / 25%)**:
    - Both fans drop smoothly to `20% / 25%` (when cool).
    - You can now press **Home** and watch movies, Netflix, YouTube, or HDMI normally - the thermal monitor stays active in the background.
-4. **Additional Controls:**
-   - **Profile:** Switch between **Quiet (`20% / 25%`)** and **Balanced (`24% / 29%`)**.
+4. **Additional Controls & Features:**
    - **Start on boot:** Automatically resume quiet control after a reboot (only if enabled when you turned the projector off).
-   - **Language:** Defaults to your system language (`English`, `Deutsch`, `Français`; falls back to `English`). You can also override it anytime directly inside the app.
+   - **Language:** Defaults to your system language (`English`, `Deutsch`, `Français`, `Español`, `Türkçe`, `中文`; falls back to `English`). You can also override it anytime directly inside the app.
+   - **Check for updates (Direct In-App Updater):** Automatically checks GitHub Releases on startup or manually via the button. When a newer version is available, a blue banner appears allowing you to download and install the update APK directly on the projector (Android will prompt once for *"Install unknown apps"* permission).
    - **Individual Fan Test:** Spin **Fan 1**, **Fan 2**, or **Both** to `75%` for 5 seconds (the other fan keeps spinning safely) to check fan acoustics/bearings; automatically returns to your previous mode after 5 seconds.
 5. **Switching Back to 100% Stock Control:**
    - Click **DISABLE & hand full control back to stock Auto/PID** at any time - the background service stops and JMGO's native fan control immediately takes over.
@@ -96,13 +95,13 @@ The background service polls the projector's internal laser NTC sensors (`L1-L3`
 
 | Condition | Target Fan 1 / Fan 2 | Controller |
 |---|---|---|
-| Laser `< 44.0 °C` **and** DMD `< 55.0 °C` | `20% / 25%` *(Quiet)* or `24% / 29%` *(Balanced)* | Iris QuietFan |
-| Laser `44.0 - 46.5 °C` **or** DMD `55.0 - 57.9 °C` | `25% / 30%` | Iris QuietFan |
-| Laser `46.5 - 49.0 °C` **or** DMD `58.0 - 59.9 °C` | `30% / 35%` | Iris QuietFan |
+| Laser `< 45.0 °C` **and** DMD `< 55.0 °C` | `20% / 25%` *(Quiet)* | Iris QuietFan |
+| Laser `45.0 - 48.9 °C` **or** DMD `55.0 - 59.9 °C` | `30% / 35%` *(Standard)* | Iris QuietFan |
 | **Laser `≥ 49.0 °C` or DMD `≥ 60.0 °C`** | **Stock Auto/PID (`30% → 95%`)** | **JMGO Native** |
 | **Sensor error / Standby / Shutdown / App OFF** | **Stock Auto/PID** | **JMGO Native** |
 
-- **Hysteresis (`1.5 °C` / `2.5 °C`):** Prevents rapid fan speed oscillation near thresholds.
+- **Resonance Avoidance:** The intermediate `24% - 29%` range is intentionally skipped because those speeds can excite slight chassis/optical vibration on the Iris Ultra.
+- **Hysteresis (`1.5 °C` / `2.5 °C`):** Steps down from `30% / 35%` at `≤ 43.5 °C` laser (and `≤ 53.0 °C` DMD), and from Stock Auto at `≤ 46.5 °C` laser (and `≤ 56.0 °C` DMD) to prevent rapid fan oscillation.
 - **Factory Protection Always Active:** Because the app hands control back to stock Auto/PID well before JMGO's linear high-temperature ramp (`52.5 °C → 45%`, `53.5 °C → 55%`, `54.5 °C → 70%`, `55.5 °C → 95%`), and never disables the firmware's thermal watchdog (`57.0 °C` laser / `71.0 °C` DMD cutoff), full factory overheat protection remains intact.
 
 ---
@@ -125,6 +124,10 @@ The background service polls the projector's internal laser NTC sensors (`L1-L3`
   - `getInt(112)` / `setInt(112, mode)` - Reads/sets fan control mode (`0` = native JMGO Auto/PID, `2` = pause PID loop for custom duty).
   - `getIntArray(167)` / `setIntArray(167, [fan1, fan2])` - Reads/writes the two fan PWM duty percentages (clamped in-app to safe minimums `20% / 25%`).
 - **Lifecycle Safety:** `FanControlService` runs as a `specialUse` foreground service, listens for `ACTION_SCREEN_OFF` and `ACTION_SHUTDOWN`, and unconditionally calls `setInt(112, 0)` on standby, sensor error, over-threshold temperature, or `onDestroy()`.
+- **Self-Update & Remote Announcements (`GitHubClient.java`):**
+  - On launch (and on manual refresh), the app queries `https://api.github.com/repos/Mekrip/Iris-QuietFan/releases/latest` (HTTPS only, downloads restricted to GitHub hosts) and serves the downloaded APK via a minimal read-only `ContentProvider` (`ApkFileProvider.java`) directly to the Android package installer.
+  - It also reads [`announcements.json`](announcements.json) from the repository's `main` branch. Maintainers can publish an in-app multilingual banner (`"type": "info"`, `"warning"`, or `"alert"`) simply by editing `announcements.json` on GitHub (`"active": true` and bumping `"id"`). Users can dismiss each notice permanently by its `"id"`.
+  - No telemetry, analytics, or personal data is ever sent - only read-only GET requests to GitHub.
 
 > **Note:** A future official JMGO firmware update could restore the `20% / 25%` quiet floor natively (making this app unnecessary) - or restrict access to `action.jmgo.middleware.service` (in which case the app would simply show "Not connected" and leave stock Auto/PID running normally).
 

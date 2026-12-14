@@ -1,6 +1,6 @@
 # Iris QuietFan
 
-[English](../README.md) | **Deutsch** | [Français](README.fr.md)
+[English](../README.md) | **Deutsch** | [Français](README.fr.md) | [Español](README.es.md) | [Türkçe](README.tr.md) | [中文](README.zh.md)
 
 Eine unabhängige Open-Source-App für Android TV / Google TV, die die flüsterleise, temperaturüberwachte Lüftersteuerung (`20 % / 25 %`) auf dem **JMGO Iris Ultra** wiederherstellt, nachdem Firmware `V1.1.51.4` das Lüfter-Minimum auf `30 % / 35 %` angehoben hat - **ohne Root, ohne entsperrten Bootloader und ohne PC im Hintergrund**.
 
@@ -54,11 +54,10 @@ Lade dir die aktuelle `IrisQuietFan.apk` aus den **Releases** dieses Repositorie
 
 ### 2. APK auf dem Beamer installieren
 
-#### Weg A: Per USB-Stick (am einfachsten)
+#### Weg A: Per USB-Stick (am einfachsten - ohne zusätzliche Apps)
 1. Kopiere `IrisQuietFan.apk` auf einen USB-Stick und stecke ihn in den USB-Anschluss des Beamers.
-2. Öffne auf Google TV einen Dateimanager (z. B. *File Manager+* oder *X-plore* aus dem Google Play Store).
-3. Öffne deinen USB-Stick und klicke auf `IrisQuietFan.apk`.
-4. Falls Android fragt, erlaube für den Dateimanager **"Unbekannte Apps installieren"** und bestätige anschließend **Installieren**.
+2. Öffne auf Google TV die bereits vorinstallierte JMGO-App **Dateiverwaltung**.
+3. Öffne deinen USB-Stick, wähle `IrisQuietFan.apk` aus und bestätige **Installieren**.
 
 #### Weg B: Kabellos vom Smartphone
 1. Installiere die App **Send Files to TV** (Play Store) auf deinem Smartphone und auf dem Beamer.
@@ -74,15 +73,15 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
 ```
 
 ### 3. Bedienung mit der JMGO-Fernbedienung
-1. Öffne **Iris QuietFan** im App-Menü deines Beamers.
+1. Öffne **Iris QuietFan** im App-Menü deines Beamers. Beim ersten Start erscheinen die **wichtigen Hinweise (Disclaimer)**, die einmalig bestätigt werden müssen (die Sprache lässt sich bereits dort umschalten).
 2. Prüfe oben rechts den Status: Dort sollte **● Verbunden mit Systemdienst** stehen und direkt darunter deine Live-Temperaturen (**Laser Max**, **DMD Chip**, **Lüfter 1 / 2**).
-3. Drücke auf **Leise Lüftersteuerung AKTIVIEREN**:
+3. Drücke auf **Leise Lüftersteuerung AKTIVIEREN (20% / 25%)**:
    - Beide Lüfter regeln sofort auf leise `20 % / 25 %` herunter (solange der Beamer kühl ist).
    - Du kannst die App jetzt einfach über die Home-Taste verlassen und normal Netflix, YouTube oder HDMI nutzen - die Temperaturüberwachung läuft im Hintergrund weiter.
-4. **Weitere Einstellungen in der App:**
-   - **Profil:** Wechsel zwischen **Leise (`20 % / 25 %`)** und **Ausgewogen (`24 % / 29 %`)**.
+4. **Weitere Einstellungen & Funktionen in der App:**
    - **Autostart nach Neustart:** Startet die Steuerung nach einem Neustart automatisch wieder (nur wenn sie vor dem Ausschalten auch aktiv war).
-   - **Sprache:** Nutzt standardmäßig die Systemsprache (`Deutsch`, `Français`, `English`; Fallback ist `English`) und lässt sich direkt in der App umschalten.
+   - **Sprache:** Nutzt standardmäßig die Systemsprache (`Deutsch`, `English`, `Français`, `Español`, `Türkçe`, `中文`; Fallback ist `English`) und lässt sich direkt in der App umschalten.
+   - **Nach Updates suchen (Direkt-Updater):** Prüft beim Start automatisch (oder manuell per Button) auf neue GitHub-Releases. Ist eine neuere Version verfügbar, erscheint ein blauer Banner, mit dem die neue APK direkt auf dem Beamer heruntergeladen und installiert werden kann (Android fragt einmalig nach der Berechtigung *„Unbekannte Apps installieren“*).
    - **Einzel-Lüftertest:** Dreht **Lüfter 1**, **Lüfter 2** oder **Beide** für genau 5 Sekunden auf `75 %` hoch (der andere Lüfter läuft dabei sicher weiter) - ideal zum Prüfen der Lüftergeräusche; danach geht es automatisch zurück in den vorherigen Modus.
 5. **Jederzeit zurück zur Original-Steuerung:**
    - Ein Klick auf **AUSSCHALTEN & komplett an Original-Automatik übergeben** stoppt den Dienst sofort und gibt 100 % an JMGOs eigene Automatik zurück.
@@ -96,13 +95,13 @@ Der Hintergrunddienst liest alle **3 Sekunden** die internen Laser-NTC-Sensoren 
 
 | Temperaturbereich | Zielwert Lüfter 1 / 2 | Aktive Regelung |
 |---|---|---|
-| Laser `< 44,0 °C` **und** DMD `< 55,0 °C` | `20 % / 25 %` *(Leise)* bzw. `24 % / 29 %` *(Ausgewogen)* | Iris QuietFan |
-| Laser `44,0 - 46,5 °C` **oder** DMD `55,0 - 57,9 °C` | `25 % / 30 %` | Iris QuietFan |
-| Laser `46,5 - 49,0 °C` **oder** DMD `58,0 - 59,9 °C` | `30 % / 35 %` | Iris QuietFan |
+| Laser `< 45,0 °C` **und** DMD `< 55,0 °C` | `20 % / 25 %` *(Leise)* | Iris QuietFan |
+| Laser `45,0 - 48,9 °C` **oder** DMD `55,0 - 59,9 °C` | `30 % / 35 %` *(Standard)* | Iris QuietFan |
 | **Laser `≥ 49,0 °C` oder DMD `≥ 60,0 °C`** | **Original Auto/PID (`30 % → 95 %`)** | **JMGO Original** |
 | **Sensorfehler / Standby / Herunterfahren / App AUS** | **Original Auto/PID** | **JMGO Original** |
 
-- **Hysterese (`1,5 °C` / `2,5 °C`):** Verhindert unruhiges Hoch- und Runterschalten an den Schwellwerten.
+- **Resonanz-Vermeidung:** Der Zwischenbereich `24 % - 29 %` wird bewusst übersprungen, da dieser Drehzahlbereich beim Iris Ultra leichte Gehäuse-/Bildvibrationen anregen kann.
+- **Hysterese (`1,5 °C` / `2,5 °C`):** Regelt von `30 % / 35 %` erst bei `≤ 43,5 °C` Laser (und `≤ 53,0 °C` DMD) wieder zurück auf `20 % / 25 %` und von Original Auto erst bei `≤ 46,5 °C` Laser (`≤ 56,0 °C` DMD) zurück, um ständiges Hoch- und Runterschalten zu vermeiden.
 - **Werksschutz bleibt unangetastet:** Die Übergabe an JMGOs eigene PID-Steuerung erfolgt deutlich vor JMGOs Hochtemperatur-Kurve (`52,5 °C → 45 %`, `53,5 °C → 55 %`, `54,5 °C → 70 %`, `55,5 °C → 95 %`), und die Hardware-Notabschaltung (`57 °C` Laser / `71 °C` DMD) bleibt jederzeit aktiv.
 
 ---
@@ -125,6 +124,10 @@ Der Hintergrunddienst liest alle **3 Sekunden** die internen Laser-NTC-Sensoren 
   - `getInt(112)` / `setInt(112, mode)` - liest/setzt den Lüftermodus (`0` = JMGO Auto/PID, `2` = PID pausieren für eigene Stufen).
   - `getIntArray(167)` / `setIntArray(167, [fan1, fan2])` - liest/setzt die PWM-Werte beider Lüfter (in der App nach unten sicher begrenzt auf mindestens `20 % / 25 %`).
 - **Sicherer Dienst-Lebenszyklus:** `FanControlService` läuft als `specialUse`-Foreground-Service, reagiert auf `ACTION_SCREEN_OFF` sowie `ACTION_SHUTDOWN` und ruft bei Standby, Sensorfehler, Übertemperatur oder `onDestroy()` immer `setInt(112, 0)` auf.
+- **Direkt-Updater & Remote-Hinweise (`GitHubClient.java`):**
+  - Beim Start (sowie per Button) prüft die App `https://api.github.com/repos/Mekrip/Iris-QuietFan/releases/latest` (nur HTTPS, Downloads auf GitHub-Hosts beschränkt) und übergibt die geladene APK über einen minimalen Read-Only-`ContentProvider` (`ApkFileProvider.java`) direkt an den Android-Paketinstaller.
+  - Zusätzlich liest die App [`announcements.json`](../announcements.json) aus dem `main`-Branch. Über diese Datei lassen sich mehrsprachige Hinweise (`"type": "info"`, `"warning"` oder `"alert"`) direkt auf GitHub veröffentlichen (`"active": true` und neue `"id"`), ohne eine neue APK zu bauen. Nutzer können jede Nachricht per Klick dauerhaft ausblenden.
+  - Es werden keinerlei Telemetrie-, Analyse- oder Nutzerdaten gesendet - lediglich schreibgeschützte GET-Abfragen an GitHub.
 
 > **Hinweis:** Ein zukünftiges offizielles JMGO-Update könnte entweder die leise `20 % / 25 %`-Stufe wieder direkt einführen (dann wird diese App überflüssig) - oder den Zugriff auf `action.jmgo.middleware.service` einschränken (dann zeigt die App einfach "Nicht verbunden" und die Original-Steuerung läuft normal weiter).
 

@@ -25,15 +25,14 @@ public class FanControlService extends Service {
     private static final long POLL_INTERVAL_MS = 3000L;
 
     // Thermal thresholds (Celsius)
-    private static final double LASER_T1_UP = 44.0;
-    private static final double LASER_T1_DOWN = 42.5;
-    private static final double LASER_T2_UP = 46.5;
-    private static final double LASER_T2_DOWN = 45.0;
+    // Intentionally skips the 24%-29% range to avoid chassis/optical resonance.
+    private static final double LASER_T1_UP = 45.0;
+    private static final double LASER_T1_DOWN = 43.5;
     private static final double LASER_HANDOFF_UP = 49.0;
     private static final double LASER_HANDOFF_DOWN = 46.5;
 
     private static final double DMD_T1_UP = 55.0;
-    private static final double DMD_T2_UP = 58.0;
+    private static final double DMD_T1_DOWN = 53.0;
     private static final double DMD_HANDOFF_UP = 60.0;
     private static final double DMD_HANDOFF_DOWN = 56.0;
 
@@ -96,7 +95,7 @@ public class FanControlService extends Service {
     private HandlerThread workerThread;
     private Handler workerHandler;
 
-    private int currentTier = 0; // 0=quiet, 1=warm, 2=hot, 3=handoff
+    private int currentTier = 0; // 0=quiet (20/25%), 1=standard (30/35%), 2=handoff (Stock Auto/PID)
     private int consecutiveFailures = 0;
     private volatile boolean standbyPaused = false;
 
@@ -116,7 +115,7 @@ public class FanControlService extends Service {
                         String lang = Strings.resolveLang(FanControlService.this);
                         lastStatus = new Status(STATE_STANDBY_PAUSED,
                                 Strings.svcStatusStandby(lang),
-                                lastStatus.temps, -1, -1, 0, 3,
+                                lastStatus.temps, -1, -1, 0, 2,
                                 bridge != null && bridge.isConnected());
                     });
                 }
@@ -252,12 +251,12 @@ public class FanControlService extends Service {
 
         int state;
         String msg;
-        if (nextTier >= 3) {
+        if (nextTier >= 2) {
             bridge.restoreJmgoAuto();
             state = STATE_SAFETY_HANDOFF;
             msg = Strings.svcStatusWarmHandoff(lang, temps.maxLaser, temps.dmd);
         } else {
-            int[] target = getDutyForTier(nextTier, FanPrefs.getProfile(this));
+            int[] target = getDutyForTier(nextTier);
             boolean ok = bridge.setCustomFanDuty(target[0], target[1]);
             if (!ok) {
                 safeHandoff(Strings.svcStatusControlError(lang));
@@ -277,50 +276,37 @@ public class FanControlService extends Service {
     }
 
     private int computeTierWithHysteresis(int cur, double maxLaser, double dmd) {
-        if (maxLaser >= LASER_HANDOFF_UP || dmd >= DMD_HANDOFF_UP) return 3;
-        if (maxLaser >= LASER_T2_UP || dmd >= DMD_T2_UP) {
-            if (cur == 3 && (maxLaser > LASER_HANDOFF_DOWN || dmd > DMD_HANDOFF_DOWN)) return 3;
-            return 2;
-        }
+        if (maxLaser >= LASER_HANDOFF_UP || dmd >= DMD_HANDOFF_UP) return 2;
+
         if (maxLaser >= LASER_T1_UP || dmd >= DMD_T1_UP) {
-            if (cur == 3 && (maxLaser > LASER_HANDOFF_DOWN || dmd > DMD_HANDOFF_DOWN)) return 3;
-            if (cur == 2 && maxLaser > LASER_T2_DOWN) return 2;
+            if (cur == 2 && (maxLaser > LASER_HANDOFF_DOWN || dmd > DMD_HANDOFF_DOWN)) return 2;
             return 1;
         }
 
-        if (cur == 3) {
-            if (maxLaser <= LASER_HANDOFF_DOWN && dmd <= DMD_HANDOFF_DOWN) return 1;
-            return 3;
-        }
         if (cur == 2) {
-            return (maxLaser <= LASER_T2_DOWN && dmd < DMD_T2_UP - 2.0) ? 1 : 2;
+            if (maxLaser <= LASER_HANDOFF_DOWN && dmd <= DMD_HANDOFF_DOWN) return 1;
+            return 2;
         }
         if (cur == 1) {
-            return (maxLaser <= LASER_T1_DOWN && dmd < DMD_T1_UP - 2.0) ? 0 : 1;
+            return (maxLaser <= LASER_T1_DOWN && dmd <= DMD_T1_DOWN) ? 0 : 1;
         }
         return 0;
     }
 
-    private int[] getDutyForTier(int tier, int profile) {
+    private int[] getDutyForTier(int tier) {
         if (tier == 0) {
-            if (profile == FanPrefs.PROFILE_BALANCED) {
-                return new int[]{24, 29};
-            }
             return new int[]{20, 25};
-        } else if (tier == 1) {
-            return new int[]{25, 30};
-        } else {
-            return new int[]{30, 35};
         }
+        return new int[]{30, 35};
     }
 
     private void safeHandoff(String reason) {
-        currentTier = 3;
+        currentTier = 2;
         if (bridge != null && bridge.isConnected()) {
             bridge.restoreJmgoAuto();
         }
         lastStatus = new Status(STATE_SAFETY_HANDOFF, reason,
-                lastStatus.temps, -1, -1, 0, 3,
+                lastStatus.temps, -1, -1, 0, 2,
                 bridge != null && bridge.isConnected());
         updateNotification(reason);
     }

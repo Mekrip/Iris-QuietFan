@@ -1,0 +1,21 @@
+{
+  "active": false,
+  "id": "notice-1",
+  "type": "info",
+  "title": {
+    "en": "Info",
+    "de": "Hinweis",
+    "fr": "Information",
+    "es": "Aviso",
+    "tr": "Bilgi",
+    "zh": "通知"
+  },
+  "body": {
+    "en": "test",
+    "de": "test",
+    "fr": "test",
+    "es": "test",
+    "tr": "test",
+    "zh": "test"
+  }
+}

@@ -14,7 +14,9 @@ public class BootReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
-            if (FanPrefs.isEnabled(context) && FanPrefs.isAutostart(context)) {
+            if (FanPrefs.isDisclaimerAccepted(context)
+                    && FanPrefs.isEnabled(context)
+                    && FanPrefs.isAutostart(context)) {
                 Log.i(TAG, "Autostarting FanControlService after " + action);
                 FanControlService.start(context);
             }

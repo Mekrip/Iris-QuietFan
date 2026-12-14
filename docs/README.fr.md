@@ -1,6 +1,6 @@
 # Iris QuietFan
 
-[English](../README.md) | [Deutsch](README.de.md) | **Français**
+[English](../README.md) | [Deutsch](README.de.md) | **Français** | [Español](README.es.md) | [Türkçe](README.tr.md) | [中文](README.zh.md)
 
 Une application open-source indépendante pour Android TV / Google TV qui rétablit une régulation silencieuse et thermiquement surveillée des ventilateurs (`20 % / 25 %`) sur le **JMGO Iris Ultra** après que le firmware `V1.1.51.4` a relevé le seuil minimal à `30 % / 35 %` - **sans root, sans déverrouillage du bootloader et sans PC requis après l'installation**.
 
@@ -54,11 +54,10 @@ Téléchargez le dernier fichier `IrisQuietFan.apk` depuis la section **Releases
 
 ### 2. Installer l'APK sur le projecteur
 
-#### Option A : Par clé USB (le plus simple)
+#### Option A : Par clé USB (le plus simple - aucune appli supplémentaire requise)
 1. Copiez `IrisQuietFan.apk` sur une clé USB et branchez-la sur le port USB du projecteur.
-2. Sur Google TV, ouvrez un gestionnaire de fichiers (par ex. *File Manager+* ou *X-plore* depuis le Google Play Store).
-3. Ouvrez votre clé USB et sélectionnez `IrisQuietFan.apk`.
-4. Si Android le demande, autorisez **« Installer des applis inconnues »** pour le gestionnaire de fichiers, puis confirmez **Installer**.
+2. Sur Google TV, ouvrez l'application JMGO préinstallée **Gestion des fichiers**.
+3. Ouvrez votre clé USB, sélectionnez `IrisQuietFan.apk` et confirmez **Installer**.
 
 #### Option B : Sans fil depuis votre smartphone
 1. Installez **Send Files to TV** (Play Store) sur votre téléphone et sur le projecteur.
@@ -74,15 +73,15 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
 ```
 
 ### 3. Utilisation avec la télécommande JMGO
-1. Ouvrez **Iris QuietFan** depuis la liste des applications Google TV.
+1. Ouvrez **Iris QuietFan** depuis la liste des applications Google TV. Au premier lancement, lisez et confirmez l'**avertissement important** (vous pouvez changer la langue directement sur cet écran si besoin).
 2. Vérifiez l'indicateur en haut à droite : **● Connecté au service système** doit apparaître, suivi des températures en direct (**Laser Max**, **Puce DMD**, **Ventil. 1 / 2**).
-3. Appuyez sur **ACTIVER le mode ventilateur silencieux** :
+3. Appuyez sur **ACTIVER le mode silencieux (20% / 25%)** :
    - Les deux ventilateurs descendent immédiatement à `20 % / 25 %` (tant que le projecteur est frais).
    - Vous pouvez ensuite quitter l'application (touche Accueil) et utiliser Netflix, YouTube ou HDMI normalement : le service de surveillance reste actif en arrière-plan.
-4. **Options supplémentaires :**
-   - **Profil :** Basculez entre **Silencieux (`20 % / 25 %`)** et **Équilibré (`24 % / 29 %`)**.
+4. **Options et fonctionnalités supplémentaires :**
    - **Démarrage auto :** Relance automatiquement la régulation après un redémarrage (uniquement si elle était activée avant l'extinction).
-   - **Langue :** Utilise par défaut la langue du système (`Français`, `Deutsch`, `English` ; `English` par défaut sinon) et peut être changée directement dans l'application.
+   - **Langue :** Utilise par défaut la langue du système (`Français`, `English`, `Deutsch`, `Español`, `Türkçe`, `中文` ; `English` par défaut sinon) et peut être changée directement dans l'application.
+   - **Vérifier les mises à jour (mise à jour directe) :** Vérifie automatiquement au démarrage (ou manuellement via le bouton) les dernières versions sur GitHub (`Mekrip/Iris-QuietFan`). Si une mise à jour est disponible, une bannière bleue permet de télécharger et d'installer l'APK directement depuis le projecteur (Android demandera une fois d'autoriser *« Installer des applis inconnues »*).
    - **Test individuel des ventilateurs :** Fait tourner **Ventil. 1**, **Ventil. 2** ou **les deux** à `75 %` pendant 5 secondes (l'autre ventilateur continue de tourner en toute sécurité) pour tester leur acoustique, puis revient automatiquement au mode précédent.
 5. **Revenir à 100 % au mode d'origine :**
    - Cliquez à tout moment sur **DÉSACTIVER & rendre le contrôle au système d'origine** : le service s'arrête et le mode Auto/PID d'origine reprend immédiatement la main.
@@ -96,13 +95,13 @@ Le service d'arrière-plan interroge toutes les **3 secondes** les capteurs NTC 
 
 | Condition | Cible Ventil. 1 / 2 | Contrôleur actif |
 |---|---|---|
-| Laser `< 44,0 °C` **et** DMD `< 55,0 °C` | `20 % / 25 %` *(Silencieux)* ou `24 % / 29 %` *(Équilibré)* | Iris QuietFan |
-| Laser `44,0 - 46,5 °C` **ou** DMD `55,0 - 57,9 °C` | `25 % / 30 %` | Iris QuietFan |
-| Laser `46,5 - 49,0 °C` **ou** DMD `58,0 - 59,9 °C` | `30 % / 35 %` | Iris QuietFan |
+| Laser `< 45,0 °C` **et** DMD `< 55,0 °C` | `20 % / 25 %` *(Silencieux)* | Iris QuietFan |
+| Laser `45,0 - 48,9 °C` **ou** DMD `55,0 - 59,9 °C` | `30 % / 35 %` *(Standard)* | Iris QuietFan |
 | **Laser `≥ 49,0 °C` ou DMD `≥ 60,0 °C`** | **Auto/PID d'origine (`30 % → 95 %`)** | **Système JMGO** |
 | **Erreur capteur / Veille / Extinction / App DÉSACTIVÉE** | **Auto/PID d'origine** | **Système JMGO** |
 
-- **Hystérésis (`1,5 °C` / `2,5 °C`) :** Évite les changements brusques autour des seuils.
+- **Évitement de résonance :** La plage intermédiaire `24 % - 29 %` est volontairement ignorée afin d'éviter de légères vibrations du châssis/de l'image observées à ces vitesses sur l'Iris Ultra.
+- **Hystérésis (`1,5 °C` / `2,5 °C`) :** Redescend de `30 % / 35 %` à `≤ 43,5 °C` laser (`≤ 53,0 °C` DMD) et du mode Auto d'origine à `≤ 46,5 °C` laser (`≤ 56,0 °C` DMD) afin d'éviter les oscillations rapides.
 - **Protection d'usine intacte :** La bascule vers l'Auto/PID d'origine intervient bien avant la rampe haute température d'usine (`52,5 °C → 45 %`, `53,5 °C → 55 %`, `54,5 °C → 70 %`, `55,5 °C → 95 %`), et la coupure matérielle d'urgence (`57 °C` laser / `71 °C` DMD) reste toujours active.
 
 ---
@@ -125,6 +124,10 @@ Le service d'arrière-plan interroge toutes les **3 secondes** les capteurs NTC 
   - `getInt(112)` / `setInt(112, mode)` - lit/définit le mode ventilateur (`0` = Auto/PID d'origine, `2` = pause du PID pour consigne personnalisée).
   - `getIntArray(167)` / `setIntArray(167, [fan1, fan2])` - lit/définit le rapport cyclique PWM des deux ventilateurs (borné dans l'application à un minimum sûr de `20 % / 25 %`).
 - **Cycle de vie sécurisé :** `FanControlService` tourne en tant que service de premier plan `specialUse`, écoute `ACTION_SCREEN_OFF` et `ACTION_SHUTDOWN`, et appelle systématiquement `setInt(112, 0)` lors de la mise en veille, d'une erreur capteur, d'un dépassement de seuil ou de `onDestroy()`.
+- **Mise à jour directe et annonces distantes (`GitHubClient.java`) :**
+  - Au démarrage (ou manuellement), l'application consulte `https://api.github.com/repos/Mekrip/Iris-QuietFan/releases/latest` (HTTPS uniquement, téléchargements limités aux domaines GitHub) et transmet l'APK téléchargé à l'installeur Android via un `ContentProvider` minimal en lecture seule (`ApkFileProvider.java`).
+  - Elle lit également [`announcements.json`](../announcements.json) sur la branche `main` : modifier ce fichier sur GitHub (`"active": true` et nouvel `"id"`) suffit pour afficher une bannière multilingue (`"info"`, `"warning"` ou `"alert"`) dans l'application, que l'utilisateur peut masquer définitivement.
+  - Aucune télémétrie ni donnée personnelle n'est envoyée : uniquement des requêtes GET en lecture seule vers GitHub.
 
 > **Remarque :** Une future mise à jour officielle de JMGO pourrait soit rétablir nativement le palier silencieux `20 % / 25 %` (rendant cette application inutile), soit restreindre l'accès au service `action.jmgo.middleware.service` (auquel cas l'application affichera simplement « Non connecté » et le mode Auto d'origine continuera de fonctionner normalement).
 
