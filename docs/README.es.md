@@ -79,10 +79,11 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
    - Ambos ventiladores bajan suavemente a `20 % / 25 %` (si el proyector está fresco).
    - Ya puedes pulsar **Inicio** y usar Netflix, YouTube o HDMI con normalidad: el monitor térmico sigue activo en segundo plano.
 4. **Opciones y funciones adicionales:**
-   - **Inicio automático:** Reanuda automáticamente el modo silencioso tras un reinicio (solo si estaba activado antes de apagarlo).
-   - **Idioma:** Usa por defecto el idioma del sistema (`Español`, `English`, `Deutsch`, `Français`, `Türkçe`, `中文`; inglés si no está disponible) y puede cambiarse en cualquier momento dentro de la app.
+   - **Perfiles térmicos y modo Experto:** Elige entre **Fresco**, **Equilibrado (por defecto)**, **Extra Silencioso** o **Experto** (umbrales y velocidades personalizables, con niveles intermedios activables u omitibles). Todos los perfiles predefinidos arrancan silenciosamente al `20 % / 25 %`.
+   - **Inicio automático al encender:** Elige entre **Desactivado**, **Inmediato**, **15 s**, **30 s** o **60 s de retraso** (durante el retraso, el modo Auto original de JMGO disipa el calor inicial).
+   - **Enfriamiento rápido (Fast Cooling) y prueba de ventiladores:** Activa **Fast Cooling** (`90 % / 90 %` durante **3 minutos**, cancelable en cualquier momento) para enfriar rápidamente el proyector, o prueba **Ventil. 1**, **Ventil. 2** o **ambos** al `75 %` durante 5 segundos.
+   - **Menú de idioma (con banderas):** Usa por defecto el idioma del sistema (`Español`, `English`, `Deutsch`, `Français`, `Türkçe`, `中文`; inglés si no está disponible) y se cambia desde el menú con banderas.
    - **Buscar actualizaciones (actualizador directo):** Comprueba automáticamente al iniciar (o manualmente con el botón) las versiones en GitHub (`Mekrip/Iris-QuietFan`). Cuando hay una versión nueva, aparece un banner azul que descarga e instala el APK directamente en el proyector (Android pedirá una sola vez el permiso *«Instalar aplicaciones desconocidas»*).
-   - **Prueba individual de ventiladores:** Acelera **Ventil. 1**, **Ventil. 2** o **ambos** al `75 %` durante 5 segundos (el otro ventilador sigue girando con seguridad) para comprobar ruidos o rodamientos, y restaura el modo anterior automáticamente.
 5. **Volver al 100 % al control original:**
    - Pulsa **DESACTIVAR y devolver el control al modo Auto original** en cualquier momento: el servicio se detiene y el sistema nativo de JMGO toma el control al instante.
    - Desinstalar la aplicación tampoco deja ninguna modificación en el proyector.
@@ -91,18 +92,19 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
 
 ## Curva de seguridad térmica
 
-El servicio en segundo plano lee cada **3 segundos** los sensores NTC láser internos (`L1-L3`, más `L4` si existe) y el sensor DMD:
+El servicio en segundo plano lee cada **3 segundos** los sensores NTC láser internos (`L1-L3`, más `L4` si existe) y el sensor DMD. Todos los perfiles arrancan al `20 % / 25 %`:
 
-| Condición | Objetivo Ventil. 1 / 2 | Controlador activo |
-|---|---|---|
-| Láser `< 45,0 °C` **y** DMD `< 55,0 °C` | `20 % / 25 %` *(Silencioso)* | Iris QuietFan |
-| Láser `45,0 - 48,9 °C` **o** DMD `55,0 - 59,9 °C` | `30 % / 35 %` *(Estándar)* | Iris QuietFan |
-| **Láser `≥ 49,0 °C` o DMD `≥ 60,0 °C`** | **Auto/PID original (`30 % → 95 %`)** | **JMGO Nativo** |
-| **Error de sensor / Reposo / Apagado / App DESACTIVADA** | **Auto/PID original** | **JMGO Nativo** |
+| Perfil | Nivel silencioso | Nivel intermedio / estándar | Traspaso a Auto/PID original |
+|---|---|---|---|
+| **Fresco** | `< 43,0 °C` → `20 % / 25 %` | `43,0 - 45,9 °C` → `30 % / 35 %` | **Láser `≥ 46,0 °C` o DMD `≥ 58,0 °C`** |
+| **Equilibrado** *(Por defecto)* | `< 45,0 °C` → `20 % / 25 %` | `45,0 - 48,9 °C` → `30 % / 35 %` | **Láser `≥ 49,0 °C` o DMD `≥ 60,0 °C`** |
+| **Extra Silencioso** | `< 47,0 °C` → `20 % / 25 %` | `47,0 - 50,9 °C` → `25 % / 30 %` | **Láser `≥ 51,0 °C` o DMD `≥ 60,0 °C`** |
+| **Experto** *(Personalizado)* | Libre (`≥ 20 % / 25 %`) | Niveles opcionales (activables/omitibles) | **Libre (tope estricto: `≤ 52,0 °C` láser / `60 °C` DMD)** |
+| **Error de sensor / Reposo / Apagado / App DESACTIVADA** | — | — | **Traspaso inmediato a Auto/PID original** |
 
-- **Evitación de resonancias:** El rango intermedio `24 % - 29 %` se omite intencionadamente porque esas velocidades pueden provocar ligeras vibraciones del chasis/imagen en el Iris Ultra.
-- **Histéresis (`1,5 °C` / `2,5 °C`):** Vuelve de `30 % / 35 %` a `20 % / 25 %` a `≤ 43,5 °C` en láser (`≤ 53,0 °C` en DMD), y desde Auto original a `≤ 46,5 °C` en láser (`≤ 56,0 °C` en DMD) para evitar cambios constantes.
-- **Protección de fábrica siempre activa:** El traspaso al Auto/PID original ocurre mucho antes de la rampa térmica alta de JMGO (`52,5 °C → 45 %`, `53,5 °C → 55 %`, `54,5 °C → 70 %`, `55,5 °C → 95 %`), y el corte de emergencia por hardware (`57,0 °C` láser / `71,0 °C` DMD) permanece siempre activo.
+- **Evitación de resonancias:** **Fresco** y **Equilibrado** omiten el rango `24 % - 29 %` (que puede causar ligeras vibraciones en algunos Iris Ultra). Quien desee el paso intermedio `25 % / 30 %` puede usar **Extra Silencioso** o el modo **Experto**.
+- **Histéresis (`1,5 °C` / `2,5 °C`):** Evita cambios constantes alrededor de los umbrales.
+- **Protección de fábrica siempre activa:** Incluso en modo **Experto**, el traspaso tiene un límite máximo estricto de `52,0 °C` en láser (antes de la rampa de fábrica `52,5 °C → 45 %` hasta `55,5 °C → 95 %`) y el corte de emergencia (`57,0 °C` láser / `71,0 °C` DMD) sigue siempre activo.
 
 ---
 

@@ -34,6 +34,13 @@ public class Strings {
         return Locale.US;
     }
 
+    public static String formatMinSec(int totalSec) {
+        int s = Math.max(0, totalSec);
+        int m = s / 60;
+        int r = s % 60;
+        return m > 0 ? String.format(Locale.US, "%d:%02d", m, r) : (r + "s");
+    }
+
     public static String appTitle(String l, String ver) {
         return "Iris QuietFan v" + ver;
     }
@@ -91,6 +98,25 @@ public class Strings {
         if ("tr".equals(l)) return "KONTROL BAŞLATILIYOR...";
         if ("zh".equals(l)) return "正在启动控制...";
         return "STARTING CONTROL...";
+    }
+
+    public static String badgeStartupDelay(String l, int remSec) {
+        if ("de".equals(l)) return "EINSCHALT-VERZÖGERUNG: noch " + remSec + " Sek. (Original Auto aktiv)";
+        if ("fr".equals(l)) return "DÉLAI AU DÉMARRAGE : " + remSec + " s restantes (Auto d'origine)";
+        if ("es".equals(l)) return "RETRASO DE INICIO: " + remSec + " s restantes (Auto original)";
+        if ("tr".equals(l)) return "BAŞLANGIÇ GECİKMESİ: " + remSec + " sn. kaldı (Orijinal Auto)";
+        if ("zh".equals(l)) return "开机延迟中：剩余 " + remSec + " 秒（原厂自动运行中）";
+        return "STARTUP DELAY: " + remSec + "s remaining (Stock Auto active)";
+    }
+
+    public static String badgeFastCool(String l, int remSec) {
+        String t = formatMinSec(remSec);
+        if ("de".equals(l)) return "FAST COOLING AKTIV (90 % / 90 %) – noch " + t;
+        if ("fr".equals(l)) return "REFROIDISSEMENT RAPIDE (90 % / 90 %) – " + t;
+        if ("es".equals(l)) return "ENFRIAMIENTO RÁPIDO (90 % / 90 %) – " + t;
+        if ("tr".equals(l)) return "HIZLI SOĞUTMA AKTİF (90% / 90%) – " + t;
+        if ("zh".equals(l)) return "快速降温中 (90% / 90%) – 剩余 " + t;
+        return "FAST COOLING ACTIVE (90% / 90%) – " + t + " left";
     }
 
     public static String badgeSafetyHandoff(String l) {
@@ -153,6 +179,15 @@ public class Strings {
         return "Stock Auto/PID";
     }
 
+    public static String modeStockAutoShort(String l) {
+        if ("de".equals(l)) return "Original Auto";
+        if ("fr".equals(l)) return "Auto d'origine";
+        if ("es".equals(l)) return "Auto original";
+        if ("tr".equals(l)) return "Orijinal Auto";
+        if ("zh".equals(l)) return "原厂自动";
+        return "Stock Auto";
+    }
+
     public static String modeApp(String l) {
         if ("zh".equals(l)) return "QuietFan 应用";
         return "QuietFan App";
@@ -198,13 +233,14 @@ public class Strings {
         return "Sensors: waiting for temperature readings...";
     }
 
-    public static String btnEnable(String l) {
-        if ("de".equals(l)) return "Leise Lüftersteuerung AKTIVIEREN (20% / 25%)";
-        if ("fr".equals(l)) return "ACTIVER le mode silencieux (20% / 25%)";
-        if ("es".equals(l)) return "ACTIVAR control silencioso (20% / 25%)";
-        if ("tr".equals(l)) return "Sessiz Fan Kontrolünü ETKİNLEŞTİR (20% / 25%)";
-        if ("zh".equals(l)) return "开启静音风扇控制 (20% / 25%)";
-        return "ENABLE Quiet Fan Control (20% / 25%)";
+    public static String btnEnable(String l, FanCurve curve) {
+        String duty = curve.quietFan1 + "% / " + curve.quietFan2 + "%";
+        if ("de".equals(l)) return "Leise Lüftersteuerung AKTIVIEREN (" + duty + ")";
+        if ("fr".equals(l)) return "ACTIVER le mode silencieux (" + duty + ")";
+        if ("es".equals(l)) return "ACTIVAR control silencioso (" + duty + ")";
+        if ("tr".equals(l)) return "Sessiz Fan Kontrolünü ETKİNLEŞTİR (" + duty + ")";
+        if ("zh".equals(l)) return "开启静音风扇控制 (" + duty + ")";
+        return "ENABLE Quiet Fan Control (" + duty + ")";
     }
 
     public static String btnDisable(String l) {
@@ -216,14 +252,314 @@ public class Strings {
         return "DISABLE & hand full control back to stock Auto/PID";
     }
 
-    public static String btnAutostart(String l, boolean on) {
-        if ("de".equals(l)) return "Autostart nach Neustart: " + (on ? "EIN" : "AUS");
-        if ("fr".equals(l)) return "Démarrage auto : " + (on ? "OUI" : "NON");
-        if ("es".equals(l)) return "Inicio automático: " + (on ? "SÍ" : "NO");
-        if ("tr".equals(l)) return "Açılışta başlat: " + (on ? "AÇIK" : "KAPALI");
-        if ("zh".equals(l)) return "开机自启：" + (on ? "开" : "关");
-        return "Start on boot: " + (on ? "ON" : "OFF");
+    // --- Sensitivity Profiles & Expert Curve ---
+
+    public static String profileName(String l, int profile) {
+        if (profile == FanPrefs.PROFILE_COOL) {
+            if ("de".equals(l)) return "Kühl";
+            if ("fr".equals(l)) return "Frais";
+            if ("es".equals(l)) return "Fresco";
+            if ("tr".equals(l)) return "Serin";
+            if ("zh".equals(l)) return "清凉保守";
+            return "Cool";
+        }
+        if (profile == FanPrefs.PROFILE_EXTRA_QUIET) {
+            if ("de".equals(l)) return "Extra Leise";
+            if ("fr".equals(l)) return "Ultra Silencieux";
+            if ("es".equals(l)) return "Extra Silencioso";
+            if ("tr".equals(l)) return "Ekstra Sessiz";
+            if ("zh".equals(l)) return "极致静音";
+            return "Extra Quiet";
+        }
+        if (profile == FanPrefs.PROFILE_EXPERT) {
+            if ("de".equals(l)) return "Experte";
+            if ("fr".equals(l)) return "Expert";
+            if ("es".equals(l)) return "Experto";
+            if ("tr".equals(l)) return "Uzman";
+            if ("zh".equals(l)) return "专家自定义";
+            return "Expert";
+        }
+        // Balanced (Default)
+        if ("de".equals(l)) return "Ausgewogen";
+        if ("fr".equals(l)) return "Équilibré";
+        if ("es".equals(l)) return "Equilibrado";
+        if ("tr".equals(l)) return "Dengeli";
+        if ("zh".equals(l)) return "均衡推荐";
+        return "Balanced";
     }
+
+    public static String btnProfile(String l, int profile) {
+        String name = profileName(l, profile);
+        if ("de".equals(l)) return "Profil: " + name + "  ▾";
+        if ("fr".equals(l)) return "Profil : " + name + "  ▾";
+        if ("es".equals(l)) return "Perfil: " + name + "  ▾";
+        if ("tr".equals(l)) return "Profil: " + name + "  ▾";
+        if ("zh".equals(l)) return "模式：" + name + "  ▾";
+        return "Profile: " + name + "  ▾";
+    }
+
+    public static String profileDialogTitle(String l) {
+        if ("de".equals(l)) return "Temperatur-Profil wählen";
+        if ("fr".equals(l)) return "Choisir un profil thermique";
+        if ("es".equals(l)) return "Seleccionar perfil térmico";
+        if ("tr".equals(l)) return "Sıcaklık Profili Seçin";
+        if ("zh".equals(l)) return "选择温控模式";
+        return "Select Thermal Profile";
+    }
+
+    public static String profileBadgeDefault(String l) {
+        if ("de".equals(l)) return "Standard";
+        if ("fr".equals(l)) return "Défaut";
+        if ("es".equals(l)) return "Por defecto";
+        if ("tr".equals(l)) return "Varsayılan";
+        if ("zh".equals(l)) return "默认";
+        return "Default";
+    }
+
+    public static String btnEditExpert(String l) {
+        if ("de".equals(l)) return "Experten-Kurve anpassen...";
+        if ("fr".equals(l)) return "Modifier la courbe Expert...";
+        if ("es".equals(l)) return "Editar curva Experto...";
+        if ("tr".equals(l)) return "Uzman eğrisini düzenle...";
+        if ("zh".equals(l)) return "编辑专家自定义曲线...";
+        return "Customize Expert Curve...";
+    }
+
+    public static String expertDialogTitle(String l) {
+        if ("de".equals(l)) return "Experten-Lüfterkurve";
+        if ("fr".equals(l)) return "Courbe personnalisée (Expert)";
+        if ("es".equals(l)) return "Curva personalizada (Experto)";
+        if ("tr".equals(l)) return "Uzman Fan Eğrisi";
+        if ("zh".equals(l)) return "专家自定义风扇曲线";
+        return "Expert Fan Curve";
+    }
+
+    public static String expertTierQuiet(String l) {
+        if ("de".equals(l)) return "Stufe 1 – Leise (Start)";
+        if ("fr".equals(l)) return "Palier 1 – Silencieux (départ)";
+        if ("es".equals(l)) return "Nivel 1 – Silencioso (inicio)";
+        if ("tr".equals(l)) return "Kademe 1 – Sessiz (Başlangıç)";
+        if ("zh".equals(l)) return "档位 1 – 静音起步";
+        return "Tier 1 – Quiet (Start)";
+    }
+
+    public static String expertTierMid(String l) {
+        if ("de".equals(l)) return "Stufe 2 – Mittel (optional)";
+        if ("fr".equals(l)) return "Palier 2 – Intermédiaire (optionnel)";
+        if ("es".equals(l)) return "Nivel 2 – Intermedio (opcional)";
+        if ("tr".equals(l)) return "Kademe 2 – Orta (isteğe bağlı)";
+        if ("zh".equals(l)) return "档位 2 – 中间档（可跳过）";
+        return "Tier 2 – Middle (optional)";
+    }
+
+    public static String expertTierHigh(String l) {
+        if ("de".equals(l)) return "Stufe 3 – Standard (optional)";
+        if ("fr".equals(l)) return "Palier 3 – Standard (optionnel)";
+        if ("es".equals(l)) return "Nivel 3 – Estándar (opcional)";
+        if ("tr".equals(l)) return "Kademe 3 – Standart (isteğe bağlı)";
+        if ("zh".equals(l)) return "档位 3 – 标准档（可跳过）";
+        return "Tier 3 – Standard (optional)";
+    }
+
+    public static String expertHandoff(String l) {
+        if ("de".equals(l)) return "Übergabe an Original Auto (max. 52 °C)";
+        if ("fr".equals(l)) return "Bascule Auto d'origine (max. 52 °C)";
+        if ("es".equals(l)) return "Traspaso a Auto original (máx. 52 °C)";
+        if ("tr".equals(l)) return "Orijinal Auto'ya devir (maks. 52 °C)";
+        if ("zh".equals(l)) return "交回原厂自动温度（最高 52 °C）";
+        return "Handoff to Stock Auto (max 52 °C)";
+    }
+
+    public static String expertStateOn(String l) {
+        if ("de".equals(l)) return "Aktiv";
+        if ("fr".equals(l)) return "Actif";
+        if ("es".equals(l)) return "Activo";
+        if ("tr".equals(l)) return "Aktif";
+        if ("zh".equals(l)) return "启用";
+        return "ON";
+    }
+
+    public static String expertStateSkip(String l) {
+        if ("de".equals(l)) return "Überspringen";
+        if ("fr".equals(l)) return "Ignorer";
+        if ("es".equals(l)) return "Omitir";
+        if ("tr".equals(l)) return "Atla";
+        if ("zh".equals(l)) return "跳过";
+        return "Skip";
+    }
+
+    public static String expertSafetyNote(String l) {
+        if ("de".equals(l)) return "Werksschutz (52,5 °C Hochtemp-Rampe & 57 °C Not-Aus) bleibt immer aktiv. Lüfter-Minimum: 20 % / 25 %.";
+        if ("fr".equals(l)) return "La protection d'usine (52,5 °C et coupure 57 °C) reste toujours active. Minimum ventilateurs : 20 % / 25 %.";
+        if ("es".equals(l)) return "La protección de fábrica (rampa 52,5 °C y corte 57 °C) sigue siempre activa. Mínimo: 20 % / 25 %.";
+        if ("tr".equals(l)) return "Fabrika koruması (52,5 °C rampa ve 57 °C acil kapatma) her zaman aktiftir. Fan alt limiti: %20 / %25.";
+        if ("zh".equals(l)) return "原厂过热保护（52.5 °C 提速及 57 °C 断电）始终有效。风扇最低限制为 20% / 25%。";
+        return "Factory protection (52.5 °C ramp & 57 °C cutoff) always stays active. Minimum fan floor: 20% / 25%.";
+    }
+
+    public static String btnReset(String l) {
+        if ("de".equals(l)) return "Standardwerte";
+        if ("fr".equals(l)) return "Réinitialiser";
+        if ("es".equals(l)) return "Restablecer";
+        if ("tr".equals(l)) return "Sıfırla";
+        if ("zh".equals(l)) return "恢复默认";
+        return "Reset";
+    }
+
+    public static String btnSave(String l) {
+        if ("de".equals(l)) return "Speichern & Aktivieren";
+        if ("fr".equals(l)) return "Enregistrer et activer";
+        if ("es".equals(l)) return "Guardar y activar";
+        if ("tr".equals(l)) return "Kaydet ve Etkinleştir";
+        if ("zh".equals(l)) return "保存并启用";
+        return "Save & Apply";
+    }
+
+    public static String btnClose(String l) {
+        if ("de".equals(l)) return "Schließen";
+        if ("fr".equals(l)) return "Fermer";
+        if ("es".equals(l)) return "Cerrar";
+        if ("tr".equals(l)) return "Kapat";
+        if ("zh".equals(l)) return "关闭";
+        return "Close";
+    }
+
+    // --- Autostart on Power-On (Off / Immediate / 15s / 30s / 60s) ---
+
+    public static String autostartShortVal(String l, int delaySec) {
+        if (delaySec == FanPrefs.AUTOSTART_OFF) {
+            if ("de".equals(l)) return "AUS";
+            if ("fr".equals(l)) return "NON";
+            if ("es".equals(l)) return "NO";
+            if ("tr".equals(l)) return "KAPALI";
+            if ("zh".equals(l)) return "关";
+            return "OFF";
+        }
+        if (delaySec == FanPrefs.AUTOSTART_IMMEDIATE) {
+            if ("de".equals(l)) return "Sofort";
+            if ("fr".equals(l)) return "Immédiat";
+            if ("es".equals(l)) return "Inmediato";
+            if ("tr".equals(l)) return "Anında";
+            if ("zh".equals(l)) return "立即";
+            return "Immediate";
+        }
+        if ("de".equals(l)) return delaySec + " Sek.";
+        if ("tr".equals(l)) return delaySec + " sn.";
+        if ("zh".equals(l)) return delaySec + " 秒";
+        return delaySec + "s";
+    }
+
+    public static String btnAutostart(String l, int delaySec) {
+        String v = autostartShortVal(l, delaySec);
+        if ("de".equals(l)) return "Einschalten: " + v + "  ▾";
+        if ("fr".equals(l)) return "Allumage : " + v + "  ▾";
+        if ("es".equals(l)) return "Encendido: " + v + "  ▾";
+        if ("tr".equals(l)) return "Açılışta: " + v + "  ▾";
+        if ("zh".equals(l)) return "开机自启：" + v + "  ▾";
+        return "Power-on: " + v + "  ▾";
+    }
+
+    public static String autostartDialogTitle(String l) {
+        if ("de".equals(l)) return "Autostart beim Einschalten";
+        if ("fr".equals(l)) return "Démarrage auto à l'allumage";
+        if ("es".equals(l)) return "Inicio automático al encender";
+        if ("tr".equals(l)) return "Açılışta Otomatik Başlat";
+        if ("zh".equals(l)) return "开机自动启动设置";
+        return "Autostart on Power-On";
+    }
+
+    public static String autostartDialogNote(String l) {
+        if ("de".equals(l)) return "Während einer Verzögerung läuft JMGOs Original-Steuerung, um die Startwärme abzuführen.";
+        if ("fr".equals(l)) return "Pendant le délai, le mode Auto d'origine reste actif pour évacuer la chaleur initiale.";
+        if ("es".equals(l)) return "Durante el retraso, el modo Auto de JMGO sigue activo para disipar el calor inicial.";
+        if ("tr".equals(l)) return "Gecikme süresince ilk ısınmayı atmak için JMGO'nun orijinal kontrolü çalışır.";
+        if ("zh".equals(l)) return "延迟期间将保持原厂自动温控，以便快速散去开机初期热量。";
+        return "During a delay, JMGO's stock Auto/PID stays active to clear initial startup heat.";
+    }
+
+    public static String autostartOptionLabel(String l, int delaySec) {
+        if (delaySec == FanPrefs.AUTOSTART_OFF) {
+            if ("de".equals(l)) return "Aus (nur manuell starten)";
+            if ("fr".equals(l)) return "Désactivé (démarrage manuel)";
+            if ("es".equals(l)) return "Desactivado (solo manual)";
+            if ("tr".equals(l)) return "Kapalı (yalnızca manuel)";
+            if ("zh".equals(l)) return "关闭（仅手动开启）";
+            return "Off (manual start only)";
+        }
+        if (delaySec == FanPrefs.AUTOSTART_IMMEDIATE) {
+            if ("de".equals(l)) return "Sofort beim Einschalten";
+            if ("fr".equals(l)) return "Immédiatement à l'allumage";
+            if ("es".equals(l)) return "Inmediatamente al encender";
+            if ("tr".equals(l)) return "Açılışta anında";
+            if ("zh".equals(l)) return "开机立即启用";
+            return "Immediately on power-on";
+        }
+        if ("de".equals(l)) return "Nach " + delaySec + " Sekunden Verzögerung";
+        if ("fr".equals(l)) return "Après " + delaySec + " secondes de délai";
+        if ("es".equals(l)) return "Tras " + delaySec + " segundos de retraso";
+        if ("tr".equals(l)) return delaySec + " saniye gecikmeyle";
+        if ("zh".equals(l)) return "开机延迟 " + delaySec + " 秒后启用";
+        return "After " + delaySec + " seconds delay";
+    }
+
+    // --- Tools & Fast Cooling ---
+
+    public static String btnTools(String l, int fastCoolRemSec) {
+        if (fastCoolRemSec > 0) {
+            String t = formatMinSec(fastCoolRemSec);
+            if ("de".equals(l)) return "Fast Cooling: " + t + " (Stopp)";
+            if ("fr".equals(l)) return "Refroid. : " + t + " (Stop)";
+            if ("es".equals(l)) return "Enfriando: " + t + " (Parar)";
+            if ("tr".equals(l)) return "Soğutma: " + t + " (Durdur)";
+            if ("zh".equals(l)) return "快速降温：" + t + "（停止）";
+            return "Fast Cooling: " + t + " (Stop)";
+        }
+        if ("de".equals(l)) return "Fast Cooling & Test  ▾";
+        if ("fr".equals(l)) return "Refroid. & Test  ▾";
+        if ("es".equals(l)) return "Enfriar y Probar  ▾";
+        if ("tr".equals(l)) return "Hızlı Soğutma & Test  ▾";
+        if ("zh".equals(l)) return "快速降温与测试  ▾";
+        return "Fast Cooling & Test  ▾";
+    }
+
+    public static String toolsDialogTitle(String l) {
+        if ("de".equals(l)) return "Fast Cooling & Lüfter-Test";
+        if ("fr".equals(l)) return "Refroidissement rapide & test";
+        if ("es".equals(l)) return "Enfriamiento rápido y prueba";
+        if ("tr".equals(l)) return "Hızlı Soğutma ve Fan Testi";
+        if ("zh".equals(l)) return "快速降温与风扇测试";
+        return "Fast Cooling & Fan Test";
+    }
+
+    public static String fastCoolHeader(String l) {
+        if ("de".equals(l)) return "Fast Cooling – dreht beide Lüfter 3 Min. auf 90 % zum schnellen Abkühlen (danach automatisch zurück):";
+        if ("fr".equals(l)) return "Refroidissement rapide – pousse les deux ventilateurs à 90 % pendant 3 min (retour automatique ensuite) :";
+        if ("es".equals(l)) return "Enfriamiento rápido – acelera ambos ventiladores al 90 % durante 3 min (luego restaura automáticamente):";
+        if ("tr".equals(l)) return "Hızlı Soğutma – hızlı soğutma için her iki fanı 3 dk. %90'a çıkarır (ardından otomatik geri döner):";
+        if ("zh".equals(l)) return "快速降温 – 将双风扇提速至 90% 持续 3 分钟以快速散热（结束后自动恢复）：";
+        return "Fast Cooling – spins both fans to 90% for 3 min for rapid cooldown (restores automatically):";
+    }
+
+    public static String btnFastCoolStart(String l) {
+        if ("de".equals(l)) return "Fast Cooling starten – 3 Min. (90 %)";
+        if ("fr".equals(l)) return "Démarrer le refroid. rapide – 3 min (90 %)";
+        if ("es".equals(l)) return "Iniciar enfriamiento rápido – 3 min (90 %)";
+        if ("tr".equals(l)) return "Hızlı Soğutmayı Başlat – 3 dk. (90%)";
+        if ("zh".equals(l)) return "开始快速降温 – 3 分钟 (90%)";
+        return "Start Fast Cooling – 3 min (90%)";
+    }
+
+    public static String btnFastCoolStop(String l, int remSec) {
+        String t = formatMinSec(remSec);
+        if ("de".equals(l)) return "Fast Cooling jetzt stoppen (noch " + t + ")";
+        if ("fr".equals(l)) return "Arrêter le refroidissement (" + t + " restantes)";
+        if ("es".equals(l)) return "Detener enfriamiento (" + t + " restantes)";
+        if ("tr".equals(l)) return "Hızlı Soğutmayı Durdur (" + t + " kaldı)";
+        if ("zh".equals(l)) return "立即停止快速降温（剩余 " + t + "）";
+        return "Stop Fast Cooling now (" + t + " left)";
+    }
+
+    // --- Language Button & Dialog ---
 
     public static String btnLanguage(String l, String prefLang) {
         String val;
@@ -288,23 +624,25 @@ public class Strings {
         return "System default (" + code + ")";
     }
 
+    // --- Individual Fan Test ---
+
     public static String testHeaderIdle(String l) {
-        if ("de".equals(l)) return "Einzel-Lüftertest (dreht gewählten Lüfter 5 Sek. auf 75 %, danach automatisch zurück):";
-        if ("fr".equals(l)) return "Test individuel des ventilateurs (75 % pendant 5 s, puis retour automatique) :";
-        if ("es".equals(l)) return "Prueba individual de ventiladores (gira al 75 % durante 5 s y restaura automáticamente):";
-        if ("tr".equals(l)) return "Tekli fan testi (seçili fanı 5 sn. %75'e çıkarır, ardından otomatik geri döner):";
-        if ("zh".equals(l)) return "单独风扇测试（将所选风扇提速至 75% 持续 5 秒，随后自动恢复）：";
-        return "Individual fan test (spins selected fan to 75% for 5 sec, then restores automatically):";
+        if ("de".equals(l)) return "Einzel-Lüftertest (5 Sek. auf 75 %, danach automatisch zurück):";
+        if ("fr".equals(l)) return "Test individuel des ventilateurs (75 % pendant 5 s, puis retour auto) :";
+        if ("es".equals(l)) return "Prueba individual de ventiladores (75 % durante 5 s y restaurar):";
+        if ("tr".equals(l)) return "Tekli fan testi (5 sn. %75, ardından otomatik geri döner):";
+        if ("zh".equals(l)) return "单独风扇测试（提速至 75% 持续 5 秒，随后自动恢复）：";
+        return "Individual fan test (75% for 5 sec, then restores automatically):";
     }
 
     public static String testHeaderRunning(String l, String name, int sec) {
         Locale loc = localeFor(l);
-        if ("de".equals(l)) return String.format(loc, "TEST LÄUFT: %s – noch %d Sek. (danach automatisch zurück)...", name, sec);
-        if ("fr".equals(l)) return String.format(loc, "TEST EN COURS : %s – %d s restantes (retour auto)...", name, sec);
-        if ("es".equals(l)) return String.format(loc, "PROBANDO: %s – %d s restantes (restauración automática)...", name, sec);
-        if ("tr".equals(l)) return String.format(loc, "TEST EDİLİYOR: %s – %d sn. kaldı (otomatik geri dönecek)...", name, sec);
-        if ("zh".equals(l)) return String.format(loc, "正在测试：%s – 剩余 %d 秒（随后自动恢复）...", name, sec);
-        return String.format(loc, "TESTING: %s – %d sec remaining (auto-restoring)...", name, sec);
+        if ("de".equals(l)) return String.format(loc, "TEST LÄUFT: %s – noch %d Sek. ...", name, sec);
+        if ("fr".equals(l)) return String.format(loc, "TEST EN COURS : %s – %d s ...", name, sec);
+        if ("es".equals(l)) return String.format(loc, "PROBANDO: %s – %d s ...", name, sec);
+        if ("tr".equals(l)) return String.format(loc, "TEST EDİLİYOR: %s – %d sn. ...", name, sec);
+        if ("zh".equals(l)) return String.format(loc, "正在测试：%s – 剩余 %d 秒...", name, sec);
+        return String.format(loc, "TESTING: %s – %d sec left...", name, sec);
     }
 
     public static String testUnavailable(String l) {
@@ -317,30 +655,30 @@ public class Strings {
     }
 
     public static String btnTestFan1(String l) {
-        if ("de".equals(l)) return "Lüfter 1 testen (75%)";
-        if ("fr".equals(l)) return "Tester Ventil. 1 (75%)";
-        if ("es".equals(l)) return "Probar Ventil. 1 (75%)";
-        if ("tr".equals(l)) return "Fan 1 Test Et (75%)";
-        if ("zh".equals(l)) return "测试风扇 1 (75%)";
-        return "Test Fan 1 (75%)";
+        if ("de".equals(l)) return "Lüfter 1 (75%)";
+        if ("fr".equals(l)) return "Ventil. 1 (75%)";
+        if ("es".equals(l)) return "Ventil. 1 (75%)";
+        if ("tr".equals(l)) return "Fan 1 (75%)";
+        if ("zh".equals(l)) return "风扇 1 (75%)";
+        return "Fan 1 (75%)";
     }
 
     public static String btnTestFan2(String l) {
-        if ("de".equals(l)) return "Lüfter 2 testen (75%)";
-        if ("fr".equals(l)) return "Tester Ventil. 2 (75%)";
-        if ("es".equals(l)) return "Probar Ventil. 2 (75%)";
-        if ("tr".equals(l)) return "Fan 2 Test Et (75%)";
-        if ("zh".equals(l)) return "测试风扇 2 (75%)";
-        return "Test Fan 2 (75%)";
+        if ("de".equals(l)) return "Lüfter 2 (75%)";
+        if ("fr".equals(l)) return "Ventil. 2 (75%)";
+        if ("es".equals(l)) return "Ventil. 2 (75%)";
+        if ("tr".equals(l)) return "Fan 2 (75%)";
+        if ("zh".equals(l)) return "风扇 2 (75%)";
+        return "Fan 2 (75%)";
     }
 
     public static String btnTestBoth(String l) {
-        if ("de".equals(l)) return "Beide testen (75%)";
-        if ("fr".equals(l)) return "Tester les deux (75%)";
-        if ("es".equals(l)) return "Probar ambos (75%)";
-        if ("tr".equals(l)) return "İkisini Test Et (75%)";
-        if ("zh".equals(l)) return "同时测试 (75%)";
-        return "Test Both (75%)";
+        if ("de".equals(l)) return "Beide (75%)";
+        if ("fr".equals(l)) return "Les deux (75%)";
+        if ("es".equals(l)) return "Ambos (75%)";
+        if ("tr".equals(l)) return "İkisi (75%)";
+        if ("zh".equals(l)) return "双风扇 (75%)";
+        return "Both (75%)";
     }
 
     public static String testNameFan1(String l) {
@@ -370,35 +708,37 @@ public class Strings {
         return "Both Fans (75% / 75%)";
     }
 
-    public static String safetyFooter(String l) {
+    public static String safetyFooter(String l, FanCurve curve) {
+        String summary = curve.formatShortSummary(modeStockAutoShort(l));
+        String pname = profileName(l, curve.profile);
         if ("de".equals(l)) {
-            return "Sicherheitskurve (1,5 °C Hysterese):   < 45,0 °C → Leise (20/25 %)   |   " +
-                    "45,0–49,0 °C → Standard (30/35 %)   |   " +
-                    "≥ 49,0 °C Laser, ≥ 60 °C DMD, Standby oder Fehler → sofortige Übergabe an Original Auto/PID (57 °C Not-Aus immer aktiv).";
+            return "Aktive Kurve (" + pname + "):   " + summary +
+                    "\nHysterese 1,5 °C  •  Standby / Fehler / DMD ≥ " + (int) curve.dmdHandoffTemp +
+                    " °C → sofortige Übergabe an Original Auto/PID (57 °C Werksschutz immer aktiv).";
         }
         if ("fr".equals(l)) {
-            return "Courbe de sécurité (hystérésis 1,5 °C) :   < 45,0 °C → Silencieux (20/25 %)   |   " +
-                    "45,0–49,0 °C → Standard (30/35 %)   |   " +
-                    "≥ 49,0 °C laser, ≥ 60 °C DMD, veille ou erreur → bascule immédiate vers Auto/PID d'origine (coupure 57 °C toujours active).";
+            return "Courbe active (" + pname + ") :   " + summary +
+                    "\nHystérésis 1,5 °C  •  Veille / erreur / DMD ≥ " + (int) curve.dmdHandoffTemp +
+                    " °C → bascule immédiate vers Auto/PID d'origine (coupure 57 °C toujours active).";
         }
         if ("es".equals(l)) {
-            return "Curva de seguridad (histéresis 1,5 °C):   < 45,0 °C → Silencioso (20/25 %)   |   " +
-                    "45,0–49,0 °C → Estándar (30/35 %)   |   " +
-                    "≥ 49,0 °C láser, ≥ 60 °C DMD, reposo o error → traspaso inmediato a Auto/PID original (corte térmico de 57 °C siempre activo).";
+            return "Curva activa (" + pname + "):   " + summary +
+                    "\nHistéresis 1,5 °C  •  Reposo / error / DMD ≥ " + (int) curve.dmdHandoffTemp +
+                    " °C → traspaso inmediato a Auto/PID original (corte de 57 °C siempre activo).";
         }
         if ("tr".equals(l)) {
-            return "Güvenlik eğrisi (1,5 °C histerezis):   < 45,0 °C → Sessiz (20/25 %)   |   " +
-                    "45,0–49,0 °C → Standart (30/35 %)   |   " +
-                    "≥ 49,0 °C lazer, ≥ 60 °C DMD, bekleme veya hata → anında orijinal Auto/PID'e devredilir (57 °C acil kapatma her zaman aktif).";
+            return "Aktif eğri (" + pname + "):   " + summary +
+                    "\n1,5 °C histerezis  •  Bekleme / hata / DMD ≥ " + (int) curve.dmdHandoffTemp +
+                    " °C → anında orijinal Auto/PID'e devredilir (57 °C fabrika koruması her zaman aktif).";
         }
         if ("zh".equals(l)) {
-            return "安全温控曲线（1.5 °C 滞回）：  < 45.0 °C → 静音 (20/25%)   |   " +
-                    "45.0–49.0 °C → 标准 (30/35%)   |   " +
-                    "激光 ≥ 49.0 °C、DMD ≥ 60 °C、待机或异常 → 立即交回原厂自动/PID（57 °C 原厂过热保护始终有效）。";
+            return "当前曲线（" + pname + "）：  " + summary +
+                    "\n1.5 °C 滞回  •  待机 / 异常 / DMD ≥ " + (int) curve.dmdHandoffTemp +
+                    " °C → 立即交回原厂自动/PID（57 °C 过热断电保护始终有效）。";
         }
-        return "Safety curve (1.5 °C hysteresis):   < 45.0 °C → Quiet (20/25%)   |   " +
-                "45.0–49.0 °C → Standard (30/35%)   |   " +
-                "≥ 49.0 °C laser, ≥ 60 °C DMD, standby or error → immediate handoff to stock Auto/PID (57 °C factory cutoff always active).";
+        return "Active curve (" + pname + "):   " + summary +
+                "\n1.5 °C hysteresis  •  Standby / error / DMD ≥ " + (int) curve.dmdHandoffTemp +
+                " °C → immediate handoff to stock Auto/PID (57 °C factory cutoff always active).";
     }
 
     // --- Disclaimer (First Launch) ---
@@ -415,31 +755,31 @@ public class Strings {
     public static String disclaimerBody(String l) {
         if ("de".equals(l)) {
             return "• Inoffizielles Community-Projekt: Diese Open-Source-App steht in keinerlei Verbindung zu JMGO.\n\n" +
-                    "• Thermische Sicherheit & Garantie: Das Anpassen der Lüfterdrehzahl bei einem Laser-Beamer erfolgt auf eigene Gefahr und kann bei Schäden zum Verlust der Herstellergarantie führen. Die App überwacht alle Laser- und DMD-Sensoren und übergibt ab 49 °C, bei Fehlern oder im Standby automatisch an JMGOs Original-Steuerung (57 °C Not-Aus bleibt immer aktiv).\n\n" +
+                    "• Thermische Sicherheit & Garantie: Das Anpassen der Lüfterdrehzahl bei einem Laser-Beamer erfolgt auf eigene Gefahr und kann bei Schäden zum Verlust der Herstellergarantie führen. Die App überwacht alle Laser- und DMD-Sensoren und übergibt bei hohen Temperaturen, Fehlern oder im Standby automatisch an JMGOs Original-Steuerung (57 °C Not-Aus bleibt immer aktiv).\n\n" +
                     "• Hinweis zu zukünftigen Updates: Ein zukünftiges offizielles Firmware-Update von JMGO kann den Zugriff auf den internen Systemdienst sperren und diese App unbrauchbar machen. In diesem Fall läuft einfach wieder JMGOs eigene Lüftersteuerung weiter.";
         }
         if ("fr".equals(l)) {
             return "• Projet communautaire non officiel : cette application open-source n'est pas affiliée à JMGO.\n\n" +
-                    "• Sécurité thermique et garantie : modifier la régulation des ventilateurs d'un projecteur laser se fait à vos propres risques et peut annuler la garantie constructeur en cas de dommage. L'application surveille tous les capteurs laser/DMD et rend automatiquement la main au système d'origine dès 49 °C, en cas d'erreur ou en veille (la coupure à 57 °C reste toujours active).\n\n" +
+                    "• Sécurité thermique et garantie : modifier la régulation des ventilateurs d'un projecteur laser se fait à vos propres risques et peut annuler la garantie constructeur en cas de dommage. L'application surveille tous les capteurs laser/DMD et rend automatiquement la main au système d'origine en cas de température élevée, d'erreur ou en veille (la coupure à 57 °C reste toujours active).\n\n" +
                     "• Mises à jour du firmware : une future mise à jour officielle de JMGO pourrait bloquer l'accès au service système et rendre cette application inutilisable. Le cas échéant, le mode Auto d'origine continuera simplement de fonctionner normalement.";
         }
         if ("es".equals(l)) {
             return "• Proyecto comunitario no oficial: Esta aplicación de código abierto no está afiliada ni respaldada por JMGO.\n\n" +
-                    "• Seguridad térmica y garantía: Ajustar la velocidad de los ventiladores en un proyector láser es bajo tu propia responsabilidad y puede anular la garantía del fabricante en caso de daños. La app supervisa todos los sensores láser y DMD y devuelve automáticamente el control al sistema original de JMGO a ≥ 49 °C, ante errores o en reposo (el corte térmico de 57 °C sigue siempre activo).\n\n" +
+                    "• Seguridad térmica y garantía: Ajustar la velocidad de los ventiladores en un proyector láser es bajo tu propia responsabilidad y puede anular la garantía del fabricante en caso de daños. La app supervisa todos los sensores láser y DMD y devuelve automáticamente el control al sistema original de JMGO ante temperaturas elevadas, errores o en reposo (el corte térmico de 57 °C sigue siempre activo).\n\n" +
                     "• Futuras actualizaciones de firmware: Una futura actualización oficial de JMGO podría restringir el acceso al servicio interno del sistema y dejar esta aplicación inutilizable. En ese caso, el proyector volverá simplemente al control nativo de JMGO.";
         }
         if ("tr".equals(l)) {
             return "• Resmi olmayan topluluk projesi: Bu açık kaynaklı uygulama JMGO ile hiçbir şekilde bağlantılı değildir.\n\n" +
-                    "• Termal güvenlik ve garanti: Yüksek güçlü bir lazer projektörde fan hızını değiştirmek tamamen kendi sorumluluğunuzdadır ve donanım hasarı durumunda üretici garantisini geçersiz kılabilir. Uygulama tüm lazer ve DMD sensörlerini izler; ≥ 49 °C sıcaklıkta, hata durumunda veya bekleme modunda kontrolü otomatik olarak JMGO'nun orijinal sistemine devreder (57 °C fabrika koruması her zaman aktiftir).\n\n" +
+                    "• Termal güvenlik ve garanti: Yüksek güçlü bir lazer projektörde fan hızını değiştirmek tamamen kendi sorumluluğunuzdadır ve donanım hasarı durumunda üretici garantisini geçersiz kılabilir. Uygulama tüm lazer ve DMD sensörlerini izler; yüksek sıcaklıkta, hata durumunda veya bekleme modunda kontrolü otomatik olarak JMGO'nun orijinal sistemine devreder (57 °C fabrika koruması her zaman aktiftir).\n\n" +
                     "• Gelecek yazılım güncellemeleri: Gelecekteki resmi bir JMGO firmware güncellemesi sistem servisine erişimi kısıtlayıp bu uygulamayı kullanılamaz hale getirebilir. Böyle bir durumda projektör normal şekilde JMGO'nun kendi fan kontrolüyle çalışmaya devam eder.";
         }
         if ("zh".equals(l)) {
             return "• 非官方开源社区项目：本开源应用与坚果（JMGO）官方没有任何关联。\n\n" +
-                    "• 散热安全与保修提示：调整激光投影仪风扇转速需自行承担风险，若发生硬件损坏可能导致官方保修失效。本应用持续监控全部激光与 DMD 传感器，当温度达到 49 °C、发生异常或进入待机时，会自动交回原厂自动温控（57 °C 原厂高温断电保护始终有效）。\n\n" +
+                    "• 散热安全与保修提示：调整激光投影仪风扇转速需自行承担风险，若发生硬件损坏可能导致官方保修失效。本应用持续监控全部激光与 DMD 传感器，当温度升高至阈值、发生异常或进入待机时，会自动交回原厂自动温控（57 °C 原厂高温断电保护始终有效）。\n\n" +
                     "• 后续固件更新提示：坚果（JMGO）未来的官方固件更新可能会限制对内部系统服务的访问，从而导致本应用无法使用。若发生该情况，投影仪将自动继续使用原厂风扇控制。";
         }
         return "• Unofficial community project: This open-source app is not affiliated with, endorsed by, or supported by JMGO.\n\n" +
-                "• Thermal safety & warranty: Adjusting fan behavior on a high-power laser projector is at your own risk and may void your manufacturer warranty if hardware damage occurs. The app continuously monitors all laser and DMD sensors and automatically hands control back to JMGO's stock Auto/PID at ≥ 49 °C, on error, or in standby (factory 57 °C cutoff always remains active).\n\n" +
+                "• Thermal safety & warranty: Adjusting fan behavior on a high-power laser projector is at your own risk and may void your manufacturer warranty if hardware damage occurs. The app continuously monitors all laser and DMD sensors and automatically hands control back to JMGO's stock Auto/PID at high temperatures, on error, or in standby (factory 57 °C cutoff always remains active).\n\n" +
                 "• Future firmware updates: A future official JMGO firmware update may restrict access to the internal system service and render this app unusable. If that happens, the projector will simply fall back to JMGO's native fan control.";
     }
 
@@ -553,27 +893,46 @@ public class Strings {
     public static String svcStatusActive(String l, int tier, int f1, int f2, double maxLaser) {
         Locale loc = localeFor(l);
         if ("de".equals(l)) {
-            String tn = tier == 0 ? "Leise" : "Standard";
+            String tn = tier == 0 ? "Leise" : (tier == 1 ? "Mittel" : "Standard");
             return String.format(loc, "%s: %d%% / %d%% (Laser %.1f °C)", tn, f1, f2, maxLaser);
         }
         if ("fr".equals(l)) {
-            String tn = tier == 0 ? "Silencieux" : "Standard";
+            String tn = tier == 0 ? "Silencieux" : (tier == 1 ? "Moyen" : "Standard");
             return String.format(loc, "%s : %d%% / %d%% (Laser %.1f °C)", tn, f1, f2, maxLaser);
         }
         if ("es".equals(l)) {
-            String tn = tier == 0 ? "Silencioso" : "Estándar";
+            String tn = tier == 0 ? "Silencioso" : (tier == 1 ? "Medio" : "Estándar");
             return String.format(loc, "%s: %d%% / %d%% (Láser %.1f °C)", tn, f1, f2, maxLaser);
         }
         if ("tr".equals(l)) {
-            String tn = tier == 0 ? "Sessiz" : "Standart";
+            String tn = tier == 0 ? "Sessiz" : (tier == 1 ? "Orta" : "Standart");
             return String.format(loc, "%s: %d%% / %d%% (Lazer %.1f °C)", tn, f1, f2, maxLaser);
         }
         if ("zh".equals(l)) {
-            String tn = tier == 0 ? "静音" : "标准";
+            String tn = tier == 0 ? "静音" : (tier == 1 ? "中档" : "标准");
             return String.format(loc, "%s：%d%% / %d%%（激光 %.1f °C）", tn, f1, f2, maxLaser);
         }
-        String tn = tier == 0 ? "Quiet" : "Standard";
+        String tn = tier == 0 ? "Quiet" : (tier == 1 ? "Mid" : "Standard");
         return String.format(loc, "%s: %d%% / %d%% (Laser %.1f °C)", tn, f1, f2, maxLaser);
+    }
+
+    public static String svcStatusStartupDelay(String l, int remSec) {
+        if ("de".equals(l)) return "Einschalt-Verzögerung: noch " + remSec + " Sek. (Original Auto)";
+        if ("fr".equals(l)) return "Délai au démarrage : " + remSec + " s (Auto d'origine)";
+        if ("es".equals(l)) return "Retraso de inicio: " + remSec + " s (Auto original)";
+        if ("tr".equals(l)) return "Başlangıç gecikmesi: " + remSec + " sn. (Orijinal Auto)";
+        if ("zh".equals(l)) return "开机延迟中：剩余 " + remSec + " 秒（原厂自动）";
+        return "Startup delay: " + remSec + "s left (Stock Auto)";
+    }
+
+    public static String svcStatusFastCool(String l, int remSec) {
+        String t = formatMinSec(remSec);
+        if ("de".equals(l)) return "Fast Cooling (90% / 90%) – noch " + t;
+        if ("fr".equals(l)) return "Refroidissement rapide (90% / 90%) – " + t;
+        if ("es".equals(l)) return "Enfriamiento rápido (90% / 90%) – " + t;
+        if ("tr".equals(l)) return "Hızlı Soğutma (90% / 90%) – " + t;
+        if ("zh".equals(l)) return "快速降温 (90% / 90%) – 剩余 " + t;
+        return "Fast Cooling (90% / 90%) – " + t + " left";
     }
 
     public static String svcStatusWarmHandoff(String l, double maxLaser, double dmd) {

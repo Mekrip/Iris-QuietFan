@@ -79,10 +79,11 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
    - Les deux ventilateurs descendent immédiatement à `20 % / 25 %` (tant que le projecteur est frais).
    - Vous pouvez ensuite quitter l'application (touche Accueil) et utiliser Netflix, YouTube ou HDMI normalement : le service de surveillance reste actif en arrière-plan.
 4. **Options et fonctionnalités supplémentaires :**
-   - **Démarrage auto :** Relance automatiquement la régulation après un redémarrage (uniquement si elle était activée avant l'extinction).
-   - **Langue :** Utilise par défaut la langue du système (`Français`, `English`, `Deutsch`, `Español`, `Türkçe`, `中文` ; `English` par défaut sinon) et peut être changée directement dans l'application.
+   - **Profils thermiques et mode Expert :** Choisissez entre **Frais**, **Équilibré (par défaut)**, **Ultra Silencieux** ou **Expert** (seuils et vitesses personnalisés, avec paliers intermédiaires activables/désactivables). Tous les profils prédéfinis démarrent silencieusement à `20 % / 25 %`.
+   - **Démarrage auto à l'allumage :** Choisissez **Désactivé**, **Immédiat**, **15 s**, **30 s** ou **60 s de délai** (pendant le délai, le mode Auto d'origine reste actif pour évacuer la chaleur initiale).
+   - **Refroidissement rapide (Fast Cooling) et test des ventilateurs :** Lancez **Fast Cooling** (`90 % / 90 %` pendant **3 minutes**, annulable à tout moment) pour refroidir rapidement le projecteur, ou testez **Ventil. 1**, **Ventil. 2** ou **les deux** à `75 %` pendant 5 secondes.
+   - **Menu de langue (avec drapeaux) :** Utilise par défaut la langue du système (`Français`, `English`, `Deutsch`, `Español`, `Türkçe`, `中文` ; `English` par défaut sinon) et se change facilement via le sélecteur à drapeaux.
    - **Vérifier les mises à jour (mise à jour directe) :** Vérifie automatiquement au démarrage (ou manuellement via le bouton) les dernières versions sur GitHub (`Mekrip/Iris-QuietFan`). Si une mise à jour est disponible, une bannière bleue permet de télécharger et d'installer l'APK directement depuis le projecteur (Android demandera une fois d'autoriser *« Installer des applis inconnues »*).
-   - **Test individuel des ventilateurs :** Fait tourner **Ventil. 1**, **Ventil. 2** ou **les deux** à `75 %` pendant 5 secondes (l'autre ventilateur continue de tourner en toute sécurité) pour tester leur acoustique, puis revient automatiquement au mode précédent.
 5. **Revenir à 100 % au mode d'origine :**
    - Cliquez à tout moment sur **DÉSACTIVER & rendre le contrôle au système d'origine** : le service s'arrête et le mode Auto/PID d'origine reprend immédiatement la main.
    - Désinstaller l'application ne laisse aucune modification sur le projecteur.
@@ -91,18 +92,19 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
 
 ## Courbe de sécurité thermique
 
-Le service d'arrière-plan interroge toutes les **3 secondes** les capteurs NTC laser (`L1-L3`, plus `L4` si présent) et le capteur DMD :
+Le service d'arrière-plan interroge toutes les **3 secondes** les capteurs NTC laser (`L1-L3`, plus `L4` si présent) et le capteur DMD. Tous les profils démarrent à `20 % / 25 %` :
 
-| Condition | Cible Ventil. 1 / 2 | Contrôleur actif |
-|---|---|---|
-| Laser `< 45,0 °C` **et** DMD `< 55,0 °C` | `20 % / 25 %` *(Silencieux)* | Iris QuietFan |
-| Laser `45,0 - 48,9 °C` **ou** DMD `55,0 - 59,9 °C` | `30 % / 35 %` *(Standard)* | Iris QuietFan |
-| **Laser `≥ 49,0 °C` ou DMD `≥ 60,0 °C`** | **Auto/PID d'origine (`30 % → 95 %`)** | **Système JMGO** |
-| **Erreur capteur / Veille / Extinction / App DÉSACTIVÉE** | **Auto/PID d'origine** | **Système JMGO** |
+| Profil | Palier silencieux | Palier intermédiaire / standard | Bascule vers Auto/PID d'origine |
+|---|---|---|---|
+| **Frais** | `< 43,0 °C` → `20 % / 25 %` | `43,0 - 45,9 °C` → `30 % / 35 %` | **Laser `≥ 46,0 °C` ou DMD `≥ 58,0 °C`** |
+| **Équilibré** *(Défaut)* | `< 45,0 °C` → `20 % / 25 %` | `45,0 - 48,9 °C` → `30 % / 35 %` | **Laser `≥ 49,0 °C` ou DMD `≥ 60,0 °C`** |
+| **Ultra Silencieux** | `< 47,0 °C` → `20 % / 25 %` | `47,0 - 50,9 °C` → `25 % / 30 %` | **Laser `≥ 51,0 °C` ou DMD `≥ 60,0 °C`** |
+| **Expert** *(Personnalisé)* | Libre (`≥ 20 % / 25 %`) | Paliers optionnels (chacun activable/ignoré) | **Libre (plafond strict : `≤ 52,0 °C` laser / `60 °C` DMD)** |
+| **Erreur capteur / Veille / Extinction / App DÉSACTIVÉE** | — | — | **Bascule immédiate vers Auto/PID d'origine** |
 
-- **Évitement de résonance :** La plage intermédiaire `24 % - 29 %` est volontairement ignorée afin d'éviter de légères vibrations du châssis/de l'image observées à ces vitesses sur l'Iris Ultra.
-- **Hystérésis (`1,5 °C` / `2,5 °C`) :** Redescend de `30 % / 35 %` à `≤ 43,5 °C` laser (`≤ 53,0 °C` DMD) et du mode Auto d'origine à `≤ 46,5 °C` laser (`≤ 56,0 °C` DMD) afin d'éviter les oscillations rapides.
-- **Protection d'usine intacte :** La bascule vers l'Auto/PID d'origine intervient bien avant la rampe haute température d'usine (`52,5 °C → 45 %`, `53,5 °C → 55 %`, `54,5 °C → 70 %`, `55,5 °C → 95 %`), et la coupure matérielle d'urgence (`57 °C` laser / `71 °C` DMD) reste toujours active.
+- **Évitement de résonance :** Les profils **Frais** et **Équilibré** ignorent la plage `24 % - 29 %` (pouvant provoquer de légères vibrations sur certains Iris Ultra). Le palier `25 % / 30 %` reste disponible via **Ultra Silencieux** ou **Expert**.
+- **Hystérésis (`1,5 °C` / `2,5 °C`) :** Évite les oscillations rapides autour des seuils.
+- **Protection d'usine intacte :** Même en mode **Expert**, la bascule est plafonnée à `52,0 °C` laser (avant la rampe d'usine `52,5 °C → 45 %` jusqu'à `55,5 °C → 95 %`), et la coupure d'urgence (`57 °C` laser / `71 °C` DMD) reste toujours active.
 
 ---
 

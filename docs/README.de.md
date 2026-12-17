@@ -79,10 +79,11 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
    - Beide Lüfter regeln sofort auf leise `20 % / 25 %` herunter (solange der Beamer kühl ist).
    - Du kannst die App jetzt einfach über die Home-Taste verlassen und normal Netflix, YouTube oder HDMI nutzen - die Temperaturüberwachung läuft im Hintergrund weiter.
 4. **Weitere Einstellungen & Funktionen in der App:**
-   - **Autostart nach Neustart:** Startet die Steuerung nach einem Neustart automatisch wieder (nur wenn sie vor dem Ausschalten auch aktiv war).
-   - **Sprache:** Nutzt standardmäßig die Systemsprache (`Deutsch`, `English`, `Français`, `Español`, `Türkçe`, `中文`; Fallback ist `English`) und lässt sich direkt in der App umschalten.
+   - **Temperatur-Profile & Experten-Modus:** Wähle zwischen **Kühl**, **Ausgewogen (Standard)**, **Extra Leise** oder **Experte** (alle Schwellwerte & Lüfterstufen frei einstellbar, inkl. ein-/ausschaltbarer Zwischenstufe). Alle Voreinstellungen starten leise bei `20 % / 25 %`.
+   - **Autostart beim Einschalten:** Wählbar zwischen **Aus**, **Sofort**, **15 Sek.**, **30 Sek.** oder **60 Sek. Verzögerung** (während einer Verzögerung läuft JMGOs Original-Steuerung weiter, um die Startwärme abzuführen).
+   - **Fast Cooling & Einzel-Lüftertest:** Startet **Fast Cooling** (`90 % / 90 %` für **3 Minuten**, jederzeit abbrechbar) zum schnellen Abkühlen nach langen Sessions, oder testet **Lüfter 1**, **Lüfter 2** oder **Beide** für 5 Sekunden bei `75 %`.
+   - **Sprach-Menü (mit Flaggen):** Nutzt standardmäßig die Systemsprache (`Deutsch`, `English`, `Français`, `Español`, `Türkçe`, `中文`; Fallback ist `English`) und lässt sich bequem über das Flaggen-Auswahlmenü umschalten.
    - **Nach Updates suchen (Direkt-Updater):** Prüft beim Start automatisch (oder manuell per Button) auf neue GitHub-Releases. Ist eine neuere Version verfügbar, erscheint ein blauer Banner, mit dem die neue APK direkt auf dem Beamer heruntergeladen und installiert werden kann (Android fragt einmalig nach der Berechtigung *„Unbekannte Apps installieren“*).
-   - **Einzel-Lüftertest:** Dreht **Lüfter 1**, **Lüfter 2** oder **Beide** für genau 5 Sekunden auf `75 %` hoch (der andere Lüfter läuft dabei sicher weiter) - ideal zum Prüfen der Lüftergeräusche; danach geht es automatisch zurück in den vorherigen Modus.
 5. **Jederzeit zurück zur Original-Steuerung:**
    - Ein Klick auf **AUSSCHALTEN & komplett an Original-Automatik übergeben** stoppt den Dienst sofort und gibt 100 % an JMGOs eigene Automatik zurück.
    - Auch nach einer Deinstallation bleiben keinerlei Änderungen auf dem Beamer zurück.
@@ -91,18 +92,19 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
 
 ## Thermische Sicherheitskurve
 
-Der Hintergrunddienst liest alle **3 Sekunden** die internen Laser-NTC-Sensoren (`L1-L3`, beim Ultra Max zusätzlich `L4`) sowie den DMD-Sensor aus:
+Der Hintergrunddienst liest alle **3 Sekunden** die internen Laser-NTC-Sensoren (`L1-L3`, beim Ultra Max zusätzlich `L4`) sowie den DMD-Sensor aus. Alle Voreinstellungen starten leise bei `20 % / 25 %` und unterscheiden sich darin, wann sie hochregeln bzw. an JMGO übergeben:
 
-| Temperaturbereich | Zielwert Lüfter 1 / 2 | Aktive Regelung |
-|---|---|---|
-| Laser `< 45,0 °C` **und** DMD `< 55,0 °C` | `20 % / 25 %` *(Leise)* | Iris QuietFan |
-| Laser `45,0 - 48,9 °C` **oder** DMD `55,0 - 59,9 °C` | `30 % / 35 %` *(Standard)* | Iris QuietFan |
-| **Laser `≥ 49,0 °C` oder DMD `≥ 60,0 °C`** | **Original Auto/PID (`30 % → 95 %`)** | **JMGO Original** |
-| **Sensorfehler / Standby / Herunterfahren / App AUS** | **Original Auto/PID** | **JMGO Original** |
+| Profil | Leise-Stufe | Mittel- / Standard-Stufe | Übergabe an JMGO Original Auto/PID |
+|---|---|---|---|
+| **Kühl** | `< 43,0 °C` → `20 % / 25 %` | `43,0 - 45,9 °C` → `30 % / 35 %` | **Laser `≥ 46,0 °C` oder DMD `≥ 58,0 °C`** |
+| **Ausgewogen** *(Standard)* | `< 45,0 °C` → `20 % / 25 %` | `45,0 - 48,9 °C` → `30 % / 35 %` | **Laser `≥ 49,0 °C` oder DMD `≥ 60,0 °C`** |
+| **Extra Leise** | `< 47,0 °C` → `20 % / 25 %` | `47,0 - 50,9 °C` → `25 % / 30 %` | **Laser `≥ 51,0 °C` oder DMD `≥ 60,0 °C`** |
+| **Experte** *(Individuell)* | Frei (`≥ 20 % / 25 %`) | Optionale Mittel- & Standard-Stufe (einzeln überspringbar) | **Frei (fester Sicherheitsdeckel: max. `52,0 °C` Laser / `60 °C` DMD)** |
+| **Sensorfehler / Standby / Herunterfahren / App AUS** | — | — | **Sofortige Übergabe an JMGO Original Auto/PID** |
 
-- **Resonanz-Vermeidung:** Der Zwischenbereich `24 % - 29 %` wird bewusst übersprungen, da dieser Drehzahlbereich beim Iris Ultra leichte Gehäuse-/Bildvibrationen anregen kann.
-- **Hysterese (`1,5 °C` / `2,5 °C`):** Regelt von `30 % / 35 %` erst bei `≤ 43,5 °C` Laser (und `≤ 53,0 °C` DMD) wieder zurück auf `20 % / 25 %` und von Original Auto erst bei `≤ 46,5 °C` Laser (`≤ 56,0 °C` DMD) zurück, um ständiges Hoch- und Runterschalten zu vermeiden.
-- **Werksschutz bleibt unangetastet:** Die Übergabe an JMGOs eigene PID-Steuerung erfolgt deutlich vor JMGOs Hochtemperatur-Kurve (`52,5 °C → 45 %`, `53,5 °C → 55 %`, `54,5 °C → 70 %`, `55,5 °C → 95 %`), und die Hardware-Notabschaltung (`57 °C` Laser / `71 °C` DMD) bleibt jederzeit aktiv.
+- **Resonanz-Vermeidung:** **Kühl** und **Ausgewogen** überspringen den Bereich `24 % - 29 %` bewusst, da er bei manchen Iris Ultra leichte Gehäuse-/Bildvibrationen anregen kann. Wer eine Zwischenstufe (`25 % / 30 %`) möchte, wählt **Extra Leise** oder konfiguriert den **Experten-Modus**.
+- **Hysterese (`1,5 °C` / `2,5 °C`):** Regelt erst wieder herunter, nachdem die Temperatur `1,5 °C` unter die jeweilige Schwelle (bzw. `2,5 °C` unter die Übergabe) gefallen ist.
+- **Werksschutz bleibt unangetastet:** Selbst im **Experten-Modus** erfolgt die Übergabe spätestens bei `52,0 °C` Laser (deutlich vor JMGOs Hochtemperatur-Rampe `52,5 °C → 45 %` bis `55,5 °C → 95 %`), und die Hardware-Notabschaltung (`57 °C` Laser / `71 °C` DMD) bleibt jederzeit aktiv.
 
 ---
 

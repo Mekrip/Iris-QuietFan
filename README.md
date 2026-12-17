@@ -79,10 +79,11 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
    - Both fans drop smoothly to `20% / 25%` (when cool).
    - You can now press **Home** and watch movies, Netflix, YouTube, or HDMI normally - the thermal monitor stays active in the background.
 4. **Additional Controls & Features:**
-   - **Start on boot:** Automatically resume quiet control after a reboot (only if enabled when you turned the projector off).
-   - **Language:** Defaults to your system language (`English`, `Deutsch`, `Français`, `Español`, `Türkçe`, `中文`; falls back to `English`). You can also override it anytime directly inside the app.
+   - **Thermal Profiles & Expert Mode:** Choose between **Cool**, **Balanced (Default)**, **Extra Quiet**, or **Expert** (custom thresholds & fan speeds, including toggling the intermediate `25/30%` tier ON/OFF). All preset profiles start quietly at `20% / 25%`.
+   - **Autostart on Power-On:** Choose **Off**, **Immediate**, **15s**, **30s**, or **60s delay** (during a delay, JMGO's stock Auto/PID stays active to clear initial startup heat).
+   - **Fast Cooling & Individual Fan Test:** Run **Fast Cooling** (`90% / 90%` for **3 minutes**, cancellable anytime) for rapid cooldown after long sessions, or spin **Fan 1**, **Fan 2**, or **Both** to `75%` for 5 seconds to check fan acoustics/bearings.
+   - **Language Menu (with Flags):** Defaults to your system language (`English`, `Deutsch`, `Français`, `Español`, `Türkçe`, `中文`; falls back to `English`) and can be switched anytime via the flag picker dialog.
    - **Check for updates (Direct In-App Updater):** Automatically checks GitHub Releases on startup or manually via the button. When a newer version is available, a blue banner appears allowing you to download and install the update APK directly on the projector (Android will prompt once for *"Install unknown apps"* permission).
-   - **Individual Fan Test:** Spin **Fan 1**, **Fan 2**, or **Both** to `75%` for 5 seconds (the other fan keeps spinning safely) to check fan acoustics/bearings; automatically returns to your previous mode after 5 seconds.
 5. **Switching Back to 100% Stock Control:**
    - Click **DISABLE & hand full control back to stock Auto/PID** at any time - the background service stops and JMGO's native fan control immediately takes over.
    - Uninstalling the app also leaves zero modifications on the projector.
@@ -91,18 +92,19 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
 
 ## Thermal Safety Curve
 
-The background service polls the projector's internal laser NTC sensors (`L1-L3`, plus `L4` if present) and DMD sensor every **3 seconds**:
+The background service polls the projector's internal laser NTC sensors (`L1-L3`, plus `L4` if present) and DMD sensor every **3 seconds**. All presets start quietly at `20% / 25%` and differ in when they step up or hand off to JMGO Auto/PID:
 
-| Condition | Target Fan 1 / Fan 2 | Controller |
-|---|---|---|
-| Laser `< 45.0 °C` **and** DMD `< 55.0 °C` | `20% / 25%` *(Quiet)* | Iris QuietFan |
-| Laser `45.0 - 48.9 °C` **or** DMD `55.0 - 59.9 °C` | `30% / 35%` *(Standard)* | Iris QuietFan |
-| **Laser `≥ 49.0 °C` or DMD `≥ 60.0 °C`** | **Stock Auto/PID (`30% → 95%`)** | **JMGO Native** |
-| **Sensor error / Standby / Shutdown / App OFF** | **Stock Auto/PID** | **JMGO Native** |
+| Profile | Quiet Tier | Middle / Standard Tier | Handoff to JMGO Stock Auto/PID |
+|---|---|---|---|
+| **Cool** | `< 43.0 °C` → `20% / 25%` | `43.0 - 45.9 °C` → `30% / 35%` | **Laser `≥ 46.0 °C` or DMD `≥ 58.0 °C`** |
+| **Balanced** *(Default)* | `< 45.0 °C` → `20% / 25%` | `45.0 - 48.9 °C` → `30% / 35%` | **Laser `≥ 49.0 °C` or DMD `≥ 60.0 °C`** |
+| **Extra Quiet** | `< 47.0 °C` → `20% / 25%` | `47.0 - 50.9 °C` → `25% / 30%` | **Laser `≥ 51.0 °C` or DMD `≥ 60.0 °C`** |
+| **Expert** *(Custom)* | Custom (`≥ 20% / 25%`) | Optional Mid & Standard tiers (each toggleable ON/OFF) | **Custom (hard ceiling: `≤ 52.0 °C` Laser / `60 °C` DMD)** |
+| **Sensor error / Standby / Shutdown / App OFF** | — | — | **Immediate handoff to JMGO Stock Auto/PID** |
 
-- **Resonance Avoidance:** The intermediate `24% - 29%` range is intentionally skipped because those speeds can excite slight chassis/optical vibration on the Iris Ultra.
-- **Hysteresis (`1.5 °C` / `2.5 °C`):** Steps down from `30% / 35%` at `≤ 43.5 °C` laser (and `≤ 53.0 °C` DMD), and from Stock Auto at `≤ 46.5 °C` laser (and `≤ 56.0 °C` DMD) to prevent rapid fan oscillation.
-- **Factory Protection Always Active:** Because the app hands control back to stock Auto/PID well before JMGO's linear high-temperature ramp (`52.5 °C → 45%`, `53.5 °C → 55%`, `54.5 °C → 70%`, `55.5 °C → 95%`), and never disables the firmware's thermal watchdog (`57.0 °C` laser / `71.0 °C` DMD cutoff), full factory overheat protection remains intact.
+- **Resonance Avoidance:** **Cool** and **Balanced** intentionally skip the `24% - 29%` range (which can excite slight chassis/optical vibration on some Iris Ultra units). Users who want an intermediate `25% / 30%` step can pick **Extra Quiet** or configure **Expert** mode.
+- **Hysteresis (`1.5 °C` / `2.5 °C`):** Steps down only after cooling `1.5 °C` below a tier threshold (or `2.5 °C` below handoff) to prevent rapid fan oscillation.
+- **Factory Protection Always Active:** Even in **Expert** mode, handoff is hard-clamped to `≤ 52.0 °C` laser (well before JMGO's `52.5 °C → 45%` up to `55.5 °C → 95%` high-temperature ramp), and the firmware's thermal watchdog (`57.0 °C` laser / `71.0 °C` DMD emergency cutoff) always remains active.
 
 ---
 

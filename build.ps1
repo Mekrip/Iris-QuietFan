@@ -86,8 +86,10 @@ $Apksigner = Join-Path $BuildTools "apksigner.bat"
 Write-Host "Using SDK: $Sdk ($($BuildToolsDir.Name), $($PlatformDir.Name))"
 Write-Host "Using JDK: $env:JAVA_HOME"
 
-if (Test-Path $Build) { Remove-Item -Recurse -Force $Build }
-New-Item -ItemType Directory -Force -Path $Gen, $Obj, $Dex, $ResFlat | Out-Null
+foreach ($tmpPath in @($Gen, $Obj, $Dex, $ResFlat, (Join-Path $Build "unsigned.apk"), (Join-Path $Build "aligned.apk"))) {
+    if (Test-Path $tmpPath) { Remove-Item -Recurse -Force $tmpPath }
+}
+New-Item -ItemType Directory -Force -Path $Build, $Gen, $Obj, $Dex, $ResFlat | Out-Null
 
 Write-Host "[1/5] Compiling resources..."
 & $Aapt2 compile --dir (Join-Path $Root "res") -o (Join-Path $ResFlat "res.zip")

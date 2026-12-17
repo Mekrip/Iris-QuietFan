@@ -79,10 +79,11 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
    - Her iki fan da (sıcaklık düşükse) hemen sessiz `20% / 25%` seviyesine iner.
    - Artık **Ana Ekran (Home)** tuşuna basıp Netflix, YouTube veya HDMI izlemeye devam edebilirsiniz - sıcaklık izleme arka planda çalışmaya devam eder.
 4. **Diğer ayarlar ve özellikler:**
-   - **Açılışta başlat:** Projektör yeniden başlatıldığında sessiz kontrolü otomatik olarak geri açar (yalnızca kapatmadan önce aktifse).
-   - **Dil:** Varsayılan olarak sistem dilini kullanır (`Türkçe`, `English`, `Deutsch`, `Français`, `Español`, `中文`; desteklenmiyorsa `English`) ve uygulama içinden anında değiştirilebilir.
+   - **Sıcaklık Profilleri ve Uzman Modu:** **Serin**, **Dengeli (Varsayılan)**, **Ekstra Sessiz** veya **Uzman** (tüm sıcaklık ve fan değerleri özelleştirilebilir, ara kademeler açılıp kapatılabilir) arasından seçim yapın. Tüm hazır profiller sessiz `20% / 25%` ile başlar.
+   - **Açılışta Otomatik Başlat:** **Kapalı**, **Anında**, **15 sn.**, **30 sn.** veya **60 sn. gecikme** seçin (gecikme süresince ilk ısınmayı atmak için JMGO'nun orijinal Auto/PID kontrolü çalışır).
+   - **Hızlı Soğutma (Fast Cooling) ve Tekli Fan Testi:** Uzun izlemeler sonrası hızlı soğutma için **Fast Cooling** (`90% / 90%`, **3 dakika**, istenildiği an durdurulabilir) başlatın veya **Fan 1**, **Fan 2** ya da **İkisini** 5 saniye boyunca `%75` hızda test edin.
+   - **Dil Menüsü (Bayraklı):** Varsayılan olarak sistem dilini kullanır (`Türkçe`, `English`, `Deutsch`, `Français`, `Español`, `中文`; desteklenmiyorsa `English`) ve bayraklı seçim menüsünden anında değiştirilebilir.
    - **Güncellemeleri kontrol et (Doğrudan Uygulama İçi Güncelleyici):** Açılışta otomatik (veya düğme ile manuel) olarak GitHub sürümlerini (`Mekrip/Iris-QuietFan`) kontrol eder. Yeni bir sürüm varsa mavi bir bildirim çıkar; tıklayarak yeni APK'yı doğrudan projektöre indirip kurabilirsiniz (Android ilk seferde *"Bilinmeyen uygulamaları yükle"* izni ister).
-   - **Tekli Fan Testi:** Fan seslerini/rulmanlarını kontrol etmek için **Fan 1**, **Fan 2** veya **İkisini** 5 saniye boyunca `%75` hızda çalıştırır (diğer fan güvenle dönmeye devam eder) ve ardından otomatik olarak önceki moda döner.
 5. **%100 orijinal kontrole dönüş:**
    - İstediğiniz zaman **KAPAT ve kontrolü tamamen orijinal otomatiğe devret** düğmesine basın - arka plan servisi durur ve JMGO'nun orijinal kontrolü anında devralır.
    - Uygulamayı kaldırdığınızda projektörde hiçbir değişiklik kalmaz.
@@ -91,18 +92,19 @@ adb shell dumpsys deviceidle whitelist +org.irisquietfan.app
 
 ## Termal güvenlik eğrisi
 
-Arka plan servisi her **3 saniyede bir** dahili lazer NTC sensörlerini (`L1-L3`, varsa `L4`) ve DMD sensörünü okur:
+Arka plan servisi her **3 saniyede bir** dahili lazer NTC sensörlerini (`L1-L3`, varsa `L4`) ve DMD sensörünü okur. Tüm hazır profiller `20% / 25%` ile başlar:
 
-| Sıcaklık Koşulu | Hedef Fan 1 / Fan 2 | Aktif Kontrol |
-|---|---|---|
-| Lazer `< 45,0 °C` **ve** DMD `< 55,0 °C` | `20% / 25%` *(Sessiz)* | Iris QuietFan |
-| Lazer `45,0 - 48,9 °C` **veya** DMD `55,0 - 59,9 °C` | `30% / 35%` *(Standart)* | Iris QuietFan |
-| **Lazer `≥ 49,0 °C` veya DMD `≥ 60,0 °C`** | **Orijinal Auto/PID (`30% → 95%`)** | **JMGO Orijinal** |
-| **Sensör hatası / Bekleme / Kapatma / Uygulama KAPALI** | **Orijinal Auto/PID** | **JMGO Orijinal** |
+| Profil | Sessiz Kademe | Orta / Standart Kademe | JMGO Orijinal Auto/PID'e Devir |
+|---|---|---|---|
+| **Serin** | `< 43,0 °C` → `20% / 25%` | `43,0 - 45,9 °C` → `30% / 35%` | **Lazer `≥ 46,0 °C` veya DMD `≥ 58,0 °C`** |
+| **Dengeli** *(Varsayılan)* | `< 45,0 °C` → `20% / 25%` | `45,0 - 48,9 °C` → `30% / 35%` | **Lazer `≥ 49,0 °C` veya DMD `≥ 60,0 °C`** |
+| **Ekstra Sessiz** | `< 47,0 °C` → `20% / 25%` | `47,0 - 50,9 °C` → `25% / 30%` | **Lazer `≥ 51,0 °C` veya DMD `≥ 60,0 °C`** |
+| **Uzman** *(Özel)* | Özel (`≥ 20% / 25%`) | İsteğe bağlı Orta & Standart kademeler (atlanabilir) | **Özel (güvenlik tavanı: `≤ 52,0 °C` lazer / `60 °C` DMD)** |
+| **Sensör hatası / Bekleme / Kapatma / Uygulama KAPALI** | — | — | **Anında JMGO Orijinal Auto/PID'e devredilir** |
 
-- **Rezonans Önleme:** `24% - 29%` ara aralığı, Iris Ultra'da hafif kasa/görüntü titreşimine yol açabildiği için bilinçli olarak atlanır.
-- **Histerezis (`1,5 °C` / `2,5 °C`):** Sık devir değişimini önlemek için `30% / 35%` seviyesinden `≤ 43,5 °C` lazer (`≤ 53,0 °C` DMD) altında `20% / 25%` seviyesine, Orijinal Auto modundan ise `≤ 46,5 °C` lazer (`≤ 56,0 °C` DMD) altında geri döner.
-- **Fabrika Koruması Her Zaman Aktif:** Orijinal Auto/PID'e devir, JMGO'nun yüksek sıcaklık rampasından (`52,5 °C → 45%`, `53,5 °C → 55%`, `54,5 °C → 70%`, `55,5 °C → 95%`) çok önce gerçekleşir ve donanımsal acil kapatma (`57,0 °C` lazer / `71,0 °C` DMD) her zaman devrededir.
+- **Rezonans Önleme:** **Serin** ve **Dengeli** profilleri `24% - 29%` aralığını bilinçli olarak atlar (bazı Iris Ultra cihazlarda hafif titreşim oluşturabilir). `25% / 30%` ara kademesini isteyenler **Ekstra Sessiz** veya **Uzman** modunu kullanabilir.
+- **Histerezis (`1,5 °C` / `2,5 °C`):** Sık devir değişimini önler.
+- **Fabrika Koruması Her Zaman Aktif:** **Uzman** modunda bile devir sıcaklığı en fazla `52,0 °C` lazer ile sınırlandırılmıştır (JMGO'nun `52,5 °C → 45%` ila `55,5 °C → 95%` rampasından önce) ve `57,0 °C` lazer / `71,0 °C` DMD acil kapatma her zaman aktiftir.
 
 ---
 
